@@ -212,3 +212,44 @@ function Briefing({ text }: { text: string }) {
     </div>
   )
 }
+
+
+// One plain-language answer for the chosen role, shown at the top of the panel.
+export function Headline({ role, h, nums, area, o, defaults, horizon }: {
+  role: 'staffing' | 'population' | 'executive'; h: Hospital; nums: HospitalNumbers | undefined
+  area: AreaForecast | undefined; o: OutreachFile | null; defaults: StaffingDefaults | null; horizon: number
+}) {
+  const i = horizon - 1
+  const when = `In ${horizon} week${horizon > 1 ? 's' : ''}`
+  const pct = area?.latest ? 100 * ((area.forecast[i] ?? area.latest) / area.latest - 1) : null
+  const trend = pct === null ? null : pct >= 15 ? 'rising' : pct <= -10 ? 'falling' : 'steady'
+  const extra = nums?.extra_beds?.[i] ?? null
+  const rates = defaults ? Object.fromEntries(Object.entries(defaults.hourly_rate_usd).map(([k, v]) => [k, v ?? 0])) : null
+  const m = defaults && rates && extra !== null ? staffingMath(extra, defaults, defaults.patients_per_rn.med_surg, rates) : null
+  const rows = (o?.triggers.virus ?? []).filter((r) => r.hsa_id === h.hsa_id)
+  const top = rows.slice(0, 3).map((r) => r.county.replace(/, [A-Z]{2}$/, ''))
+  const inReach = rows.reduce((s, r) => s + (r.expected_admissions_3wk ?? 0), 0)
+
+  let text = ''
+  if (role === 'staffing') {
+    text = extra === null
+      ? `${when}, respiratory admissions in your area are expected to be ${trend ?? 'about the same'}${pct !== null ? ` (${pct >= 0 ? '+' : ''}${pct.toFixed(0)}%)` : ''}. Bed numbers aren't available for this hospital.`
+      : extra > 0.5
+        ? `${when}, expect about ${Math.round(extra)} more patients in beds than now. Book about ${Math.round(m!.shifts)} extra nurse shifts now to save about ${usd(m!.saved)}.`
+        : `${when}, no extra beds are expected${extra < -0.5 ? ` (about ${Math.round(-extra)} fewer patients in beds)` : ''}. Hold off on extra shifts.`
+  } else if (role === 'population') {
+    text = top.length
+      ? `Respiratory admissions in your area are ${trend ?? 'changing'}${pct !== null ? ` (${pct >= 0 ? '+' : ''}${pct.toFixed(0)}% in ${horizon} wk)` : ''}. Start outreach to adults 65+ and young children in ${top.join(', ')}.`
+      : `Respiratory admissions in your area are ${trend ?? 'changing'}. No ranked outreach list for this area yet.`
+  } else {
+    const peak = Math.max(0, ...(nums?.extra_beds ?? []).map((x) => x ?? 0))
+    text = `Your area is ${trend ?? 'changing'}${pct !== null ? ` (${pct >= 0 ? '+' : ''}${pct.toFixed(0)}% in ${horizon} wk)` : ''}. Up to ${Math.round(peak)} extra patients in beds over 3 weeks; about ${inReach.toFixed(0)} preventable admissions are in reach.`
+  }
+  return (
+    <div className={`headline ${trend ?? ''}`}>
+      {trend && <span className={`trend ${trend}`}>{trend}</span>}
+      <div>{text}</div>
+      <div className="muted small">Estimated from public data for your area · details below</div>
+    </div>
+  )
+}

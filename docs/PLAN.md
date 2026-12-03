@@ -392,6 +392,15 @@ Built alongside Phases 1–3, against the data contract.
 - **Dropped scenario:** "flu season like 2022–23" was dropped after testing. Rerunning the model with stronger virus signals (or 2022's) gave *lower* forecasts: the tree model reads levels beyond what it has seen as a peak about to turn. Not believable, so not shipped.
 - **P1 briefing:** the executive view has a "Monday briefing" with a copy button. It's written from the numbers by a fixed template rather than an AI model, so no key ships in the public repo and it can't invent figures.
 
+### Simpler first experience (2026-12-03, after Boston's review)
+- **Start screen:** pick your role (three cards, each with the question it answers) and your hospital (search, or two example buttons). "Explore the national map" skips it.
+- **Map scoped to your hospital:** after you pick, it shows only the hospitals in your area, outlined. "My state" and "All US" widen it.
+- **Headline answer for your role** at the top of the panel:
+  - staffing: patients in beds, shifts and dollars
+  - outreach: trend and which counties to start in
+  - executive: trend, beds and preventable admissions in reach
+- **Calmer layout:** the data-sources panel is collapsed into a slim tab, "Change hospital" sits in the top bar, and the top bar wraps on narrower screens.
+
 ## Phase 6 – Ship (Friday morning)
 - [ ] **9:00** Freeze the numbers: final pipeline run, commit the exported JSON.
 - [ ] **9:00–10:00**

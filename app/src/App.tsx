@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import MapView, { VIEWS, type ViewState } from './MapView'
 import ForecastChart from './ForecastChart'
-import HospitalPicker from './HospitalPicker'
+import Welcome from './Welcome'
 import Drivers from './Drivers'
 import TrackRecord from './TrackRecord'
-import { ExecutiveView, OutreachView, StaffingView } from './RoleViews'
+import { ExecutiveView, Headline, OutreachView, StaffingView } from './RoleViews'
 import Methods, { type SourcesFile } from './Methods'
 import { nwsAlertsByCounty, radarTileUrl } from './liveLayers'
 import { useJson } from './data'
@@ -57,9 +57,15 @@ export default function App() {
   const [is3d, setIs3d] = useState(true)
   const [toggles, setToggles] = useState<Record<string, boolean>>({})
   const [view, setView] = useState<ViewState>({ ...VIEWS.US, pitch: 45, bearing: 0 })
+  // Explore mode skips the start screen (national map, no hospital).
+  const [explore, setExplore] = useState(false)
+  // What the map shows once a hospital is claimed: its area, its state, or the US.
+  const [mapScope, setMapScope] = useState<'area' | 'state' | 'us'>('area')
+  const [showFactors, setShowFactors] = useState(false)
 
   const claim = (h: Hospital, animate = true) => {
     setSelected(h)
+    setMapScope('area')
     if (h.lat !== null && h.lon !== null)
       setView({ longitude: h.lon, latitude: h.lat, zoom: 8.5, pitch: is3d ? 50 : 0, bearing: 0,
         transitionDuration: animate ? 1200 : 0 })
@@ -167,19 +173,39 @@ export default function App() {
 
   const error = hospitals.error || forecast.error || scores.error
 
+  // Hospitals shown on the map, scoped to the claimed hospital.
+  const shownHospitals = useMemo(() => {
+    const all = hospitals.data?.hospitals ?? []
+    if (!selected || mapScope === 'us') return all
+    if (mapScope === 'state' || !selected.hsa_id) return all.filter((h) => h.state === selected.state)
+    return all.filter((h) => h.hsa_id === selected.hsa_id)
+  }, [hospitals.data, selected, mapScope])
+  const setScope = (sc: 'area' | 'state' | 'us') => {
+    setMapScope(sc)
+    if (!selected) return
+    if (sc === 'us') setView({ ...VIEWS.US, pitch: is3d ? 45 : 0, bearing: 0, transitionDuration: 1200 })
+    else if (sc === 'state' && VIEWS[selected.state]) setView({ ...VIEWS[selected.state], pitch: is3d ? 45 : 0, bearing: 0, transitionDuration: 1200 })
+    else if (selected.lat !== null && selected.lon !== null)
+      setView({ longitude: selected.lon, latitude: selected.lat, zoom: sc === 'state' ? 6 : 8.5, pitch: is3d ? 50 : 0, bearing: 0, transitionDuration: 1200 })
+  }
+  const showWelcome = !selected && !explore && !initialId
+
   return (
-    <div className="shell">
+    <div className={`shell ${showFactors ? '' : 'collapsed'}`}>
+      {showWelcome && (
+        <Welcome hospitals={hospitals.data?.hospitals ?? []} role={role} setRole={setRole}
+          onPick={(h) => claim(h)} onExplore={() => setExplore(true)} />
+      )}
       <header className="topbar">
         <div className="brand">Surge Watch</div>
-        <HospitalPicker hospitals={hospitals.data?.hospitals ?? []} onPick={(h) => claim(h)} />
         <div className="claimed">
           {selected ? (
             <>
-              <b>{selected.name}</b> <span className="muted">{selected.city}, {selected.state}</span>
-              <button className="link" onClick={() => setSelected(null)} title="Unclaim">×</button>
+              <span className="claimed-name"><b>{selected.name}</b> <span className="muted">{selected.city}, {selected.state}</span></span>
+              <button className="nowrap" onClick={() => { setSelected(null); setExplore(false) }}>Change hospital</button>
             </>
           ) : (
-            <span className="muted">Search or click a hospital to claim it</span>
+            <button onClick={() => setExplore(false)}>Choose your hospital</button>
           )}
         </div>
         <label>
@@ -214,8 +240,13 @@ export default function App() {
         </label>
       </header>
 
-      <aside className="panel left">
-        <h2>Factors</h2>
+      {!showFactors && (
+        <aside className="panel left rail">
+          <button onClick={() => setShowFactors(true)} title="Show the data behind the forecast">Data sources ›</button>
+        </aside>
+      )}
+      {showFactors && <aside className="panel left">
+        <h2>Data sources <button className="link" onClick={() => setShowFactors(false)} title="Hide">‹</button></h2>
         <p className="muted small">
           Switch a group off to see the forecast from a model trained without it. Gain = how much lower the
           error is with the group than without it, on held-out seasons ({scope}).
@@ -241,11 +272,11 @@ export default function App() {
             ) : !g.always_on && <div className="lift muted">Accuracy gain: pending</div>}
           </div>
         ))}
-      </aside>
+      </aside>}
 
       <main className="mapwrap">
         <MapView
-          hospitals={hospitals.data?.hospitals ?? []}
+          hospitals={shownHospitals}
           forecast={forecast.data}
           target={target}
           horizon={horizon}
@@ -265,9 +296,19 @@ export default function App() {
           air={layersOn.air ? airData.data?.points ?? null : null}
         />
         <div className="mapcontrols">
-          <button onClick={() => fly('US')}>US</button>
-          <button onClick={() => fly('UT')}>Utah</button>
-          <button onClick={() => fly('CA')}>California</button>
+          {selected ? (
+            <>
+              <button className={mapScope === 'area' ? 'active' : ''} onClick={() => setScope('area')}>My area</button>
+              <button className={mapScope === 'state' ? 'active' : ''} onClick={() => setScope('state')}>My state</button>
+              <button className={mapScope === 'us' ? 'active' : ''} onClick={() => setScope('us')}>All US</button>
+            </>
+          ) : (
+            <>
+              <button onClick={() => fly('US')}>US</button>
+              <button onClick={() => fly('UT')}>Utah</button>
+              <button onClick={() => fly('CA')}>California</button>
+            </>
+          )}
           <button onClick={() => { setIs3d(!is3d); setView({ ...view, pitch: is3d ? 0 : 45, transitionDuration: 600 }) }}>
             {is3d ? '2D' : '3D'}
           </button>
@@ -294,7 +335,8 @@ export default function App() {
       </main>
 
       <aside className="panel right">
-        <h2>{stateCode} forecast <span className="tag">{ROLES[role]}</span></h2>
+        {selected && <Headline role={role} h={selected} nums={nums} area={area} o={outreach.data} defaults={staffing.data} horizon={horizon} />}
+        <h2>{selected ? `${stateCode} forecast` : `${stateCode} forecast (pick a hospital for yours)`} <span className="tag">{ROLES[role]}</span></h2>
         {selected && (
           <div className="profile small">
             <div><b>{selected.name}</b></div>
