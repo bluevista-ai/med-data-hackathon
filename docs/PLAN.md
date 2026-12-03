@@ -181,6 +181,18 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
 - A GitHub Actions workflow builds `app/` and publishes it to GitHub Pages on each push to `main`.
 - Until the repo is public, Pages may not be available for a private repo on our plan. Test the build locally, and switch Pages on Friday morning when the repo goes public.
 
+### Phase 1a status (2026-12-03)
+Done: steps 1, 2, 3, 4, 7, 8, 10, 11, 13.
+- **Utah sanity check passes exactly** (6,170 beds, 4,210 occupied, 850 ICU, 133 flu and 28 COVID admissions, week ending 2026-11-21).
+- **Hospital data already includes per-100k rates and "hospitals reporting" counts**, so no population source is needed.
+- **The preliminary file revises recent weeks:** use final data for history and preliminary data only for newer weeks. This is what `targets.py` does.
+- **Admissions for ages 50+ only exist from Oct 2024.** Under-5 and other younger bands go back further. B's senior detail can be tested only on 2024–25 and 2025–26.
+- **CMS returns 403 for custom user agents;** `fetch.py` sends the default for CMS.
+- **Hospitals are placed at their zip code's center for now** (136 of 5,435 have no match; mostly PO-box zips). Phase 1b geocodes them.
+- **Baselines:** carry forward wins at 1 week ahead almost everywhere. Same week last year catches up by week 3 in the big 2024–25 season and for California bed occupancy. See `reports/baselines.md`.
+
+Left for 1b: steps 5, 6, 9, 12, 14.
+
 ### Phase 1 is done when
 - [ ] `python -m pipeline.run_all` downloads and builds the targets, area ER data and the hospital list, and passes the Utah sanity check.
 - [ ] `reports/baselines.md` shows baseline errors at 1, 2 and 3 weeks for Utah and nationally.

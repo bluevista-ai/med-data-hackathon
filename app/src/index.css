@@ -1,0 +1,48 @@
+:root {
+  --bg: #0f1420; --panel: #161d2c; --line: #263047; --text: #e6ebf5; --muted: #8b97b0;
+  --accent: #5fb3ff; --est: #f5be46; --obs: #5ad08c;
+  font-family: Inter, system-ui, -apple-system, Segoe UI, sans-serif; color: var(--text); background: var(--bg);
+}
+* { box-sizing: border-box; }
+body, html, #root { margin: 0; height: 100%; }
+.shell { display: grid; height: 100vh; grid-template-columns: 280px 1fr 360px; grid-template-rows: 56px 1fr;
+  grid-template-areas: "top top top" "left map right"; }
+.topbar { grid-area: top; display: flex; align-items: center; gap: 20px; padding: 0 16px; background: var(--panel);
+  border-bottom: 1px solid var(--line); font-size: 13px; }
+.brand { font-weight: 700; font-size: 16px; color: var(--accent); }
+.claimed { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.topbar label { display: flex; align-items: center; gap: 6px; color: var(--muted); }
+.topbar select, .topbar input { background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.panel { background: var(--panel); padding: 14px 16px; overflow-y: auto; font-size: 13px; }
+.panel.left { grid-area: left; border-right: 1px solid var(--line); }
+.panel.right { grid-area: right; border-left: 1px solid var(--line); }
+h2 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 8px; }
+.muted { color: var(--muted); } .small { font-size: 12px; }
+.factor { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin: 8px 0; }
+.factor.off { opacity: .45; }
+.factor label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.signals { color: var(--muted); font-size: 11.5px; margin: 4px 0 2px 24px; }
+.lift { font-size: 11.5px; margin-left: 24px; }
+.tag { font-size: 10.5px; font-weight: 500; background: var(--line); color: var(--muted); border-radius: 10px; padding: 1px 7px; }
+.mapwrap { grid-area: map; position: relative; }
+.mapcontrols { position: absolute; top: 12px; left: 12px; display: flex; gap: 6px; }
+button { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; font-size: 12px; }
+button:hover, button.active { border-color: var(--accent); color: var(--accent); }
+.legend { position: absolute; bottom: 12px; left: 12px; background: rgba(22,29,44,.9); padding: 6px 10px; border-radius: 6px;
+  font-size: 11.5px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-left: 6px; }
+.error { position: absolute; top: 12px; right: 12px; background: #5a1f24; padding: 8px 12px; border-radius: 6px; }
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; margin: 6px 0 10px; }
+.bignum { font-size: 34px; font-weight: 700; }
+.unit { font-size: 13px; font-weight: 400; color: var(--muted); }
+.lbl { border-radius: 4px; padding: 0 5px; font-size: 11px; }
+.lbl.est { background: rgba(245,190,70,.15); color: var(--est); }
+.lbl.obs { background: rgba(90,208,140,.15); color: var(--obs); }
+.chart { width: 100%; margin: 10px 0 4px; }
+.chart .axis { stroke: var(--line); } .chart .tick { fill: var(--muted); font-size: 9px; }
+.chart .actual { fill: none; stroke: var(--obs); stroke-width: 2; }
+.chart .forecast { stroke: var(--est); stroke-width: 2; stroke-dasharray: 4 3; }
+.chart .forecast-dot { fill: var(--est); } .chart .lastyear-dot { fill: var(--muted); }
+.chart .gap { fill: rgba(139,151,176,.15); }
+.note, .baseline, .placeholder { margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-size: 12px; color: var(--muted); }
+.baseline b { color: var(--text); }
