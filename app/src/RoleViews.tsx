@@ -14,8 +14,9 @@ export function staffingMath(extraBeds: number, d: StaffingDefaults, ratio: numb
   return { shifts, planned, late, saved: late - planned }
 }
 
-export function StaffingView({ h, nums, area, defaults, horizon }: {
+export function StaffingView({ h, nums, area, defaults, horizon, occHigh }: {
   h: Hospital | null; nums: HospitalNumbers | undefined; area: AreaForecast | undefined; defaults: StaffingDefaults | null; horizon: number
+  occHigh?: (number | null)[] | null // "plan for the high end": state occupancy at the 90th percentile
 }) {
   const [ratio, setRatio] = useState<number | null>(null)
   const [rates, setRates] = useState<Record<string, number> | null>(null)
@@ -24,7 +25,10 @@ export function StaffingView({ h, nums, area, defaults, horizon }: {
   const r = ratio ?? defaults.patients_per_rn.med_surg
   const rt = rates ?? Object.fromEntries(Object.entries(defaults.hourly_rate_usd).map(([k, v]) => [k, v ?? 0]))
   const i = horizon - 1
-  const extra = nums.extra_beds?.[i] ?? null
+  const highOcc = occHigh?.[i] ?? null
+  const extra = highOcc !== null && nums.beds && nums.occ_pct_latest != null
+    ? Math.round(((highOcc - nums.occ_pct_latest) / 100) * nums.beds * 10) / 10
+    : nums.extra_beds?.[i] ?? null
   const m = extra !== null ? staffingMath(extra, defaults, r, rt) : null
   return (
     <div className="roleview">
@@ -32,7 +36,7 @@ export function StaffingView({ h, nums, area, defaults, horizon }: {
       <table className="acc">
         <tbody>
           <tr><td>Staffed beds (CMS cost report)</td><td>{nums.beds ?? '–'}</td></tr>
-          <tr><td>Bed occupancy now → in {horizon} wk</td><td>{nums.occ_pct_latest ?? '–'}% → {nums.occ_pct?.[i] ?? '–'}%</td></tr>
+          <tr><td>Bed occupancy now → in {horizon} wk{highOcc !== null ? ' (high end)' : ''}</td><td className={highOcc !== null ? 'toggled' : ''}>{nums.occ_pct_latest ?? '–'}% → {highOcc ?? nums.occ_pct?.[i] ?? '–'}%</td></tr>
           <tr><td>Extra occupied beds in {horizon} wk</td><td className={extra !== null && extra > 0 ? 'toggled' : ''}>{extra !== null ? (extra > 0 ? '+' : '') + extra.toFixed(1) : '–'}</td></tr>
           <tr><td>Respiratory admissions / week</td><td>{nums.resp_adm_week_latest ?? '–'} → {nums.resp_adm_week?.[i] ?? '–'}</td></tr>
           {nums.resp_er_visits_week != null && <tr><td>Respiratory ER visits / week (now)</td><td>~{nums.resp_er_visits_week}</td></tr>}
@@ -71,7 +75,7 @@ function toCsv(rows: OutreachRow[]) {
   return [head.join(','), ...lines].join('\n')
 }
 
-export function OutreachView({ o, state, hsaId }: { o: OutreachFile | null; state: string; hsaId: string | null }) {
+export function OutreachView({ o, state, hsaId, onExample }: { o: OutreachFile | null; state: string; hsaId: string | null; onExample?: (date: string | null) => void }) {
   const [sort, setSort] = useState<'count' | 'rate'>('count')
   const [mine, setMine] = useState(false)
   const [example, setExample] = useState(false)
@@ -121,7 +125,7 @@ export function OutreachView({ o, state, hsaId }: { o: OutreachFile | null; stat
       )}
       {!smoke.length && o.smoke_examples?.[state] && (
         <>
-          <button className={example ? 'active' : ''} onClick={() => setExample(!example)}>
+          <button className={example ? 'active' : ''} onClick={() => { const next = !example; setExample(next); onExample?.(next ? o.smoke_examples![state].date : null) }}>
             {example ? 'Hide' : 'Show'} a past example: {o.smoke_examples[state].date}
           </button>
           {example && (
@@ -164,6 +168,47 @@ export function ExecutiveView({ h, nums, area, o, defaults, horizon, stateCode }
         <li>Preventable respiratory admissions in reach in your area (65+ and under 5, 3 weeks): <b>~{inReach.toFixed(0)}</b>.</li>
       </ul>
       <div className="small muted">All figures estimated from public data for {stateCode}; see Methods. Regional forecast scaled to this hospital, not its own census.</div>
+      <Briefing text={briefingText({ h, nums, area, o, defaults, stateCode, saved, weeks, pct, inReach })} />
+    </div>
+  )
+}
+
+function briefingText({ h, nums, area, o, stateCode, saved, weeks, pct, inReach }: {
+  h: Hospital; nums: HospitalNumbers; area: AreaForecast | undefined; o: OutreachFile | null; defaults: StaffingDefaults
+  stateCode: string; saved: number; weeks: number[]; pct: number | null; inReach: number
+}) {
+  const top = (o?.triggers.virus ?? []).filter((r) => r.hsa_id === h.hsa_id).slice(0, 3).map((r) => r.county.replace(`, ${stateCode}`, ''))
+  const peak = Math.max(...weeks)
+  const lines = [
+    `Monday briefing: ${h.name}`,
+    '',
+    pct !== null
+      ? `Respiratory admissions in our area are forecast to ${pct >= 0 ? 'rise' : 'fall'} about ${Math.abs(pct).toFixed(0)}% over the next 2 weeks${area?.local_data === false ? ' (state-level forecast; no area ER data)' : ''}.`
+      : `No area forecast is available for us this week.`,
+    peak > 0
+      ? `We expect up to ${peak.toFixed(0)} extra occupied beds in the next 3 weeks. Booking those nurse shifts now rather than covering them late with overtime and agency staff saves about ${usd(saved)}.`
+      : `We don't expect extra occupied beds in the next 3 weeks; this is a window to release agency shifts or schedule elective work.`,
+    top.length
+      ? `About ${inReach.toFixed(0)} respiratory admissions among adults 65+ and children under 5 are in reach in our area; outreach should start in ${top.join(', ')}.`
+      : '',
+    nums.resp_er_visits_week ? `The ER is seeing roughly ${nums.resp_er_visits_week} respiratory visits a week.` : '',
+    '',
+    'Figures are estimates from public data (Surge Watch); staffing costs use assumed rates.',
+  ]
+  return lines.filter((l, i) => l !== '' || i === 1 || i === lines.length - 2).join('\n')
+}
+
+function Briefing({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <div className="briefing">
+      <div className="row"><b>Monday briefing</b>
+        <button onClick={() => { navigator.clipboard?.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500) }}>
+          {copied ? 'Copied' : 'Copy'}
+        </button>
+      </div>
+      <pre>{text}</pre>
+      <div className="small muted">Written from the numbers above by a fixed template, so it can't invent figures.</div>
     </div>
   )
 }

@@ -167,3 +167,16 @@ export interface StaffingDefaults {
   sources: Record<string, string>
   note: string
 }
+
+export interface ScenariosFile {
+  generated_at: string
+  target: TargetId
+  notes: Record<string, string>
+  forecast: Record<'default' | 'snowstorm' | 'high_end', Record<string, (number | null)[]>>
+  vaccinate_seniors: {
+    assumptions: { extra_coverage_pts: number; vaccine_effectiveness: number; note: string }
+    states: Record<string, { averted_3wk: number | null; flu65_3wk: number | null; coverage_65plus: number | null }>
+    areas: Record<string, { averted_3wk: number | null; flu65_3wk: number | null }>
+  }
+}
+export type Scenario = 'none' | 'high_end' | 'snowstorm' | 'vaccinate_seniors'

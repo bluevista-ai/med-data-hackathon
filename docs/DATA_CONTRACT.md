@@ -23,6 +23,9 @@ Status column: **real** = built from real data now; **starter** = real shape, pl
 | `staffing_defaults.json` | real (sourced assumptions) | `export.py` |
 | `sources.json` | real (every dataset, link, coverage, download date) | `export.py` |
 | `counties.geojson` | real (county shapes with `hsa` and `risk_multiplier`) | `pipeline/shapes.py` |
+| `smoke_latest.geojson`, `smoke_<date>.geojson` | real (NOAA HMS plumes, `density`) | `pipeline/layers.py` |
+| `air.json` | real (AirNow next-day AQI points) | `pipeline/layers.py` |
+| `scenarios.json` | real (estimated): `forecast.{default,high_end,snowstorm}[state]` = 3 horizons; `vaccinate_seniors.{states,areas}` | `pipeline/scenarios.py` |
 
 ---
 

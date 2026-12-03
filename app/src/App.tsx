@@ -6,8 +6,9 @@ import Drivers from './Drivers'
 import TrackRecord from './TrackRecord'
 import { ExecutiveView, OutreachView, StaffingView } from './RoleViews'
 import Methods, { type SourcesFile } from './Methods'
+import { nwsAlertsByCounty, radarTileUrl } from './liveLayers'
 import { useJson } from './data'
-import type { AreaFile, DriversFile, ForecastFile, ForecastPoint, Hospital, HospitalForecastFile, OutreachFile, Role, ScoresFile, StaffingDefaults, TargetId } from './types'
+import type { AreaFile, DriversFile, ForecastFile, ForecastPoint, Hospital, HospitalForecastFile, OutreachFile, Role, Scenario, ScenariosFile, ScoresFile, StaffingDefaults, TargetId } from './types'
 
 const ROLES: Record<Role, string> = {
   staffing: 'Staffing lead',
@@ -25,10 +26,25 @@ export default function App() {
   const outreach = useJson<OutreachFile>('outreach.json')
   const staffing = useJson<StaffingDefaults>('staffing_defaults.json')
   const sources = useJson<SourcesFile>('sources.json')
+  const scen = useJson<ScenariosFile>('scenarios.json')
+  const [scenario, setScenario] = useState<Scenario>('none')
   const [showMethods, setShowMethods] = useState(false)
   const [replayIdx, setReplayIdx] = useState<number | null>(null) // null = live
   const [showRisk, setShowRisk] = useState(false)
+  const [layersOn, setLayersOn] = useState({ radar: false, alerts: false, smoke: false, air: false })
+  const [radar, setRadar] = useState<string | null>(null)
+  const [alerts, setAlerts] = useState<Record<string, { events: string[]; severity: string }> | null>(null)
+  const [smokeDate, setSmokeDate] = useState<string | null>(null) // a past example day, or null = latest
+  const airData = useJson<{ points: { name: string; lat: number; lon: number; aqi: number; valid: string; param: string }[] }>('air.json')
+  useEffect(() => { if (layersOn.radar && !radar) radarTileUrl().then(setRadar).catch(() => null) }, [layersOn.radar, radar])
+  useEffect(() => { if (layersOn.alerts && !alerts) nwsAlertsByCounty().then(setAlerts).catch(() => setAlerts({})) }, [layersOn.alerts, alerts])
+  const toggleLayer = (k: keyof typeof layersOn) => setLayersOn({ ...layersOn, [k]: !layersOn[k] })
   const [mapReady, setMapReady] = useState(false)
+  // Fallback: if the basemap is slow or blocked, restore a linked hospital anyway.
+  useEffect(() => {
+    const t = setTimeout(() => setMapReady(true), 3000)
+    return () => clearTimeout(t)
+  }, [])
 
   // The claimed hospital and role live in the page address, so links are shareable.
   const params = new URLSearchParams(window.location.search)
@@ -92,13 +108,21 @@ export default function App() {
   const isFull = comboKey === fullKey
   const togglesApply = target === scores.data?.target && !isFull && !!combo
 
-  // Forecast points shown: the full model's, or the toggle version's best guess.
+  // Scenario values for the main target (high end of the range, or a snowstorm).
+  const scenVals = scenario === 'high_end' || scenario === 'snowstorm' ? scen.data?.forecast[scenario] ?? null : null
+  const scenApplies = !!scenVals && target === scen.data?.target
+
+  // Forecast points shown: the full model's, the toggle version's, or a scenario's.
   const points: ForecastPoint[] = useMemo(() => {
     const base = sf?.forecast ?? []
+    if (scenApplies && scenVals) {
+      const v = scenVals[stateCode] ?? []
+      return base.map((f) => f.target === target ? { ...f, value: v[f.horizon - 1] ?? f.value, p10: null, p90: null } : f)
+    }
     if (!togglesApply || !combo) return base
     const v = combo.forecast[stateCode] ?? []
     return base.map((f) => f.target === target ? { ...f, value: v[f.horizon - 1] ?? f.value, p10: null, p90: null } : f)
-  }, [sf, togglesApply, combo, stateCode, target])
+  }, [sf, togglesApply, combo, stateCode, target, scenApplies, scenVals])
   const point = points.find((f) => f.target === target && f.horizon === horizon)
   const fullPoint = sf?.forecast.find((f) => f.target === target && f.horizon === horizon)
 
@@ -122,11 +146,16 @@ export default function App() {
   const ri = replayWeek && myReplay ? myReplay.weeks.indexOf(replayWeek) : -1
 
   const override = useMemo(() => {
+    if (scenApplies && scenVals) {
+      const out: Record<string, number> = {}
+      for (const [st, v] of Object.entries(scenVals)) if (v[horizon - 1] !== null) out[st] = v[horizon - 1] as number
+      return out
+    }
     if (!togglesApply || !combo) return null
     const out: Record<string, number> = {}
     for (const [st, v] of Object.entries(combo.forecast)) if (v[horizon - 1] !== null) out[st] = v[horizon - 1] as number
     return out
-  }, [togglesApply, combo, horizon])
+  }, [togglesApply, combo, horizon, scenApplies, scenVals])
 
   const err = (key: 'combo' | 'full', season: string) =>
     (key === 'combo' ? combo : fullCombo)?.mae?.[scope]?.[season]?.[String(horizon)]
@@ -163,6 +192,15 @@ export default function App() {
           Weeks ahead
           <select value={horizon} onChange={(e) => setHorizon(Number(e.target.value))}>
             {[1, 2, 3].map((h) => <option key={h} value={h}>{h}</option>)}
+          </select>
+        </label>
+        <label>
+          Scenario
+          <select value={scenario} onChange={(e) => setScenario(e.target.value as Scenario)}>
+            <option value="none">None (default forecast)</option>
+            <option value="high_end">Plan for the high end</option>
+            <option value="snowstorm">Snowstorm next week</option>
+            <option value="vaccinate_seniors">Vaccinate 10% more seniors</option>
           </select>
         </label>
         <button onClick={() => setShowMethods(true)}>Methods</button>
@@ -221,6 +259,10 @@ export default function App() {
           selectedHsa={selected?.hsa_id ?? null}
           showRisk={showRisk}
           onMapLoad={() => setMapReady(true)}
+          radarTiles={layersOn.radar ? radar : null}
+          alerts={layersOn.alerts ? alerts : null}
+          smokeUrl={layersOn.smoke ? `${import.meta.env.BASE_URL}data/smoke_${smokeDate ?? 'latest'}.geojson` : null}
+          air={layersOn.air ? airData.data?.points ?? null : null}
         />
         <div className="mapcontrols">
           <button onClick={() => fly('US')}>US</button>
@@ -230,9 +272,17 @@ export default function App() {
             {is3d ? '2D' : '3D'}
           </button>
           <button className={showRisk ? 'active' : ''} onClick={() => setShowRisk(!showRisk)}>Community risk</button>
+          <button className={layersOn.radar ? 'active' : ''} onClick={() => toggleLayer('radar')}>Radar</button>
+          <button className={layersOn.alerts ? 'active' : ''} onClick={() => toggleLayer('alerts')}>Warnings</button>
+          <button className={layersOn.smoke ? 'active' : ''} onClick={() => toggleLayer('smoke')}>Smoke{smokeDate ? ` ${smokeDate}` : ''}</button>
+          <button className={layersOn.air ? 'active' : ''} onClick={() => toggleLayer('air')}>Air quality</button>
         </div>
         <div className="legend">
           {showRisk && <>Shading: community risk (lighter = lower, purple = higher) · </>}
+          {layersOn.radar && <>Radar: RainViewer, last 10 min · </>}
+          {layersOn.alerts && <>Warnings: NWS active alerts by county (red = extreme, orange = severe, yellow = moderate){alerts && ` (${Object.keys(alerts).length} counties)`} · </>}
+          {layersOn.smoke && <>Smoke: NOAA satellite plumes {smokeDate ?? 'latest'} · </>}
+          {layersOn.air && <>Air quality: AirNow next-day AQI (green good → purple very unhealthy) · </>}
           {selected?.hsa_id && <>Blue outline: your area · </>}
           Column height: forecast · Color vs {replayWeek ? 'the latest known week' : 'same week last year'}:
           <span className="sw" style={{ background: 'rgb(70,160,220)' }} /> falling
@@ -279,6 +329,25 @@ export default function App() {
             <div className="bignum small2">{myReplay.forecast[ri]?.toFixed(1)} <span className="unit">forecast {horizon} wk earlier</span></div>
             <div>Actual: <b>{myReplay.actual[ri]?.toFixed(1) ?? '–'}</b> · likely range {myReplay.p10[ri]?.toFixed(1)}–{myReplay.p90[ri]?.toFixed(1)} · carry forward {myReplay.carry_forward[ri]?.toFixed(1)}</div>
             <div className="muted small">Map columns show every state's forecast for this week. Held-out season: the model never trained on it.</div>
+          </div>
+        )}
+        {scenario !== 'none' && scen.data && (
+          <div className="replaybox">
+            <b>Scenario: {scenario === 'high_end' ? 'plan for the high end' : scenario === 'snowstorm' ? 'snowstorm next week' : 'vaccinate 10% more seniors'}</b>
+            <div className="small">{scen.data.notes[scenario]}</div>
+            {scenario === 'vaccinate_seniors' && (() => {
+              const st = scen.data.vaccinate_seniors.states[stateCode]
+              const ar = selected?.hsa_id ? scen.data.vaccinate_seniors.areas[selected.hsa_id] : undefined
+              return (
+                <div className="small">
+                  {ar && <div>Your area: about <b>{ar.averted_3wk}</b> fewer 65+ flu admissions over 3 weeks (of ~{ar.flu65_3wk} expected).</div>}
+                  {st && <div>{stateCode}: about <b>{st.averted_3wk}</b> fewer (of ~{st.flu65_3wk}); 65+ flu vaccination is {st.coverage_65plus}% now.</div>}
+                  <div className="muted">Estimated with assumed effectiveness; not a model run. <span className="lbl ass">assumed</span></div>
+                </div>
+              )
+            })()}
+            {scenario === 'snowstorm' && <div className="small muted">Weather earns only a small gain in the backtest, so a storm moves this forecast a little; injuries from snow aren't in the data.</div>}
+            {scenario === 'high_end' && <div className="small muted">Shown for respiratory admissions and in the staffing view's bed numbers.</div>}
           </div>
         )}
         {sf && point ? (
@@ -332,8 +401,10 @@ export default function App() {
         ) : (
           <p className="muted">Loading…</p>
         )}
-        {role === 'staffing' && <StaffingView h={selected} nums={nums} area={area} defaults={staffing.data} horizon={horizon} />}
-        {role === 'population' && <OutreachView o={outreach.data} state={stateCode} hsaId={selected?.hsa_id ?? null} />}
+        {role === 'staffing' && <StaffingView h={selected} nums={nums} area={area} defaults={staffing.data} horizon={horizon}
+          occHigh={scenario === 'high_end' ? sf?.forecast.filter((f) => f.target === 'pct_inpt_occ').sort((a, b) => a.horizon - b.horizon).map((f) => f.p90) ?? null : null} />}
+        {role === 'population' && <OutreachView o={outreach.data} state={stateCode} hsaId={selected?.hsa_id ?? null}
+          onExample={(d) => { setSmokeDate(d); if (d) setLayersOn((l) => ({ ...l, smoke: true })) }} />}
         {role === 'executive' && <ExecutiveView h={selected} nums={nums} area={area} o={outreach.data} defaults={staffing.data} horizon={horizon} stateCode={stateCode} />}
       </aside>
       {showMethods && <Methods onClose={() => setShowMethods(false)} scores={scores.data} sources={sources.data} staffing={staffing.data} />}

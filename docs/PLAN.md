@@ -379,6 +379,19 @@ Built alongside Phases 1–3, against the data contract.
 
 ---
 
+### Phase 5 status (2026-12-03)
+- **Checkpoint passed.** Every P0 feature works end to end. A production build served from a Pages-style subfolder (`/med-data-hackathon/`) loads all data, and shared links restore. Added a 3-second fallback so a slow or blocked basemap can't stop a shared link from restoring.
+- **P1 map layers:**
+  - Radar (RainViewer) and NWS warnings (painted by county from each alert's county codes) load live in the browser.
+  - NOAA smoke plumes (latest and both demo days) and AirNow air quality are precomputed (`pipeline/layers.py`).
+  - Opening a past smoke example turns on that day's smoke plumes.
+- **P1 scenarios** (`pipeline/scenarios.py`):
+  - "Plan for the high end": 90th percentile for admissions and bed occupancy (staffing view).
+  - "Snowstorm next week": default model rerun with heavy snow and cold. Small effect, as the backtest suggests.
+  - "Vaccinate 10% more seniors": arithmetic with an assumed 40% vaccine effectiveness.
+- **Dropped scenario:** "flu season like 2022–23" was dropped after testing. Rerunning the model with stronger virus signals (or 2022's) gave *lower* forecasts: the tree model reads levels beyond what it has seen as a peak about to turn. Not believable, so not shipped.
+- **P1 briefing:** the executive view has a "Monday briefing" with a copy button. It's written from the numbers by a fixed template rather than an AI model, so no key ships in the public repo and it can't invent figures.
+
 ## Phase 6 – Ship (Friday morning)
 - [ ] **9:00** Freeze the numbers: final pipeline run, commit the exported JSON.
 - [ ] **9:00–10:00**

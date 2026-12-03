@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import DeckGL from '@deck.gl/react'
-import { ColumnLayer, GeoJsonLayer } from '@deck.gl/layers'
-import { Map } from 'react-map-gl/maplibre'
+import { ColumnLayer, GeoJsonLayer, ScatterplotLayer } from '@deck.gl/layers'
+import { Layer, Map, Source } from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { AreaFile, ForecastFile, Hospital, TargetId } from './types'
 
@@ -39,7 +39,25 @@ interface Props {
   selectedHsa?: string | null
   showRisk?: boolean
   onMapLoad?: () => void
+  // Optional map layers
+  radarTiles?: string | null
+  alerts?: Record<string, { events: string[]; severity: string }> | null
+  smokeUrl?: string | null
+  air?: { name: string; lat: number; lon: number; aqi: number; valid: string; param: string }[] | null
 }
+
+const SEVERITY: Record<string, [number, number, number, number]> = {
+  Extreme: [200, 30, 60, 150], Severe: [240, 110, 40, 130], Moderate: [240, 200, 60, 110], Minor: [120, 170, 230, 90],
+}
+// EPA AQI category colors.
+function aqiColor(a: number): [number, number, number, number] {
+  if (a <= 50) return [0, 228, 0, 70]
+  if (a <= 100) return [255, 255, 0, 80]
+  if (a <= 150) return [255, 126, 0, 110]
+  if (a <= 200) return [255, 0, 0, 130]
+  return [143, 63, 151, 150]
+}
+type AirPoint = { name: string; lat: number; lon: number; aqi: number; valid: string; param: string }
 
 const COUNTIES = `${import.meta.env.BASE_URL}data/counties.geojson`
 type CountyProps = { fips: string; name: string; state: string; hsa?: string; risk_multiplier?: number }
@@ -123,14 +141,55 @@ export default function MapView(p: Props) {
     updateTriggers: { getFillColor: [p.selectedHsa], getLineColor: [p.selectedHsa] },
   })
 
+  const alertLayer = new GeoJsonLayer<CountyProps>({
+    id: 'alerts',
+    data: COUNTIES,
+    visible: !!p.alerts,
+    filled: true,
+    stroked: false,
+    pickable: !!p.alerts,
+    getFillColor: (f) => SEVERITY[p.alerts?.[f.properties.fips]?.severity ?? ''] ?? [0, 0, 0, 0],
+    updateTriggers: { getFillColor: [p.alerts] },
+  })
+  const smoke = new GeoJsonLayer<{ density: string }>({
+    id: 'smoke',
+    data: p.smokeUrl ?? [],
+    visible: !!p.smokeUrl,
+    filled: true,
+    stroked: true,
+    getFillColor: (f) => f.properties.density === 'Heavy' ? [110, 90, 80, 150] : f.properties.density === 'Medium' ? [140, 120, 100, 110] : [170, 155, 135, 70],
+    getLineColor: [190, 170, 150, 160],
+    lineWidthMinPixels: 1,
+  })
+  const air = new ScatterplotLayer<AirPoint>({
+    id: 'air',
+    data: p.air ?? [],
+    visible: !!p.air,
+    pickable: true,
+    radiusUnits: 'meters',
+    getRadius: 30000,
+    radiusMinPixels: 4,
+    getPosition: (d) => [d.lon, d.lat],
+    getFillColor: (d) => aqiColor(d.aqi),
+  })
+
   return (
     <DeckGL
       viewState={p.viewState}
       onViewStateChange={(e) => p.onViewState(e.viewState as ViewState)}
       controller
-      layers={[risk, area, layer]}
+      layers={[risk, alertLayer, smoke, air, area, layer]}
       getTooltip={({ object, layer }) => {
         if (!object) return null
+        if (layer?.id === 'air') {
+          const a = object as AirPoint
+          return { html: `<b>${a.name}</b><br/>AQI forecast ${a.aqi} (${a.param}) for ${a.valid}` }
+        }
+        if (layer?.id === 'alerts') {
+          const c = (object as { properties: CountyProps }).properties
+          const al = p.alerts?.[c.fips]
+          return al ? { html: `<b>${c.name} County, ${c.state}</b><br/>${al.events.join('<br/>')}` } : null
+        }
         if (layer?.id === 'risk') {
           const c = (object as { properties: CountyProps }).properties
           return { html: `<b>${c.name} County, ${c.state}</b><br/>Community risk ×${c.risk_multiplier ?? '–'}` }
@@ -139,7 +198,13 @@ export default function MapView(p: Props) {
         return { html: `<b>${h.name}</b><br/>${h.city}, ${h.state}` }
       }}
     >
-      <Map mapStyle={BASEMAP} onLoad={() => p.onMapLoad?.()} />
+      <Map mapStyle={BASEMAP} onLoad={() => p.onMapLoad?.()}>
+        {p.radarTiles && (
+          <Source id="radar" type="raster" tiles={[p.radarTiles]} tileSize={256} maxzoom={7}>
+            <Layer id="radar" type="raster" paint={{ 'raster-opacity': 0.6 }} />
+          </Source>
+        )}
+      </Map>
     </DeckGL>
   )
 }

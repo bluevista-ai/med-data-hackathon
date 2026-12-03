@@ -97,3 +97,7 @@ button.link { background: none; border: none; color: var(--muted); padding: 0 4p
 .chart .marker { stroke: var(--text); stroke-width: 1; stroke-dasharray: 2 2; }
 .slider input[type=range] { width: 160px; }
 .example { margin-top: 6px; padding: 6px 8px; border-left: 2px solid var(--est); background: rgba(245,190,70,.06); border-radius: 4px; }
+.mapcontrols { flex-wrap: wrap; max-width: 70%; }
+.legend { flex-wrap: wrap; max-width: 92%; }
+.briefing { margin-top: 10px; } .briefing pre { white-space: pre-wrap; font-family: inherit; font-size: 12.5px; background: var(--panel); padding: 8px; border-radius: 6px; margin: 4px 0; }
+.briefing .row { align-items: center; justify-content: space-between; }
