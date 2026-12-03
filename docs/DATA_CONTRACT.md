@@ -21,6 +21,8 @@ Status column: **real** = built from real data now; **starter** = real shape, pl
 | `hospital_forecast.json` | real (estimated) | `pipeline/areas.py` |
 | `outreach.json` | real (estimated) | `pipeline/areas.py` |
 | `staffing_defaults.json` | real (sourced assumptions) | `export.py` |
+| `sources.json` | real (every dataset, link, coverage, download date) | `export.py` |
+| `counties.geojson` | real (county shapes with `hsa` and `risk_multiplier`) | `pipeline/shapes.py` |
 
 ---
 
@@ -158,7 +160,7 @@ Rows are **places and groups, never people**. One row per county.
   }
 }
 ```
-Utah and California list every county; other states their top 25.
+Utah and California list every county; other states their top 25. `smoke_examples` holds past bad-air days for the demo (`{state: {date, note, label, rows}}`, rows in the same shape, observed AQI). Each area in `forecast_area.json` also has `local_data` (false = no CDC area-level ER data, so area = state).
 
 ## staffing_defaults.json
 ```json

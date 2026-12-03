@@ -74,6 +74,7 @@ function toCsv(rows: OutreachRow[]) {
 export function OutreachView({ o, state, hsaId }: { o: OutreachFile | null; state: string; hsaId: string | null }) {
   const [sort, setSort] = useState<'count' | 'rate'>('count')
   const [mine, setMine] = useState(false)
+  const [example, setExample] = useState(false)
   const rows = useMemo(() => {
     let r = (o?.triggers.virus ?? []).filter((x) => x.state === state)
     if (mine && hsaId) r = r.filter((x) => x.hsa_id === hsaId)
@@ -117,6 +118,25 @@ export function OutreachView({ o, state, hsaId }: { o: OutreachFile | null; stat
         ))}</ol>
       ) : (
         <div className="small muted">No unhealthy air forecast in {state} today (national max AQI forecast {o.smoke.max_aqi ?? '–'}; trigger at {o.smoke.threshold_aqi}+). When it fires, counties are ranked by asthma and COPD rates.</div>
+      )}
+      {!smoke.length && o.smoke_examples?.[state] && (
+        <>
+          <button className={example ? 'active' : ''} onClick={() => setExample(!example)}>
+            {example ? 'Hide' : 'Show'} a past example: {o.smoke_examples[state].date}
+          </button>
+          {example && (
+            <div className="example">
+              <div className="small"><b>{o.smoke_examples[state].note}</b></div>
+              <div className="small muted">{o.smoke_examples[state].label}.</div>
+              <ol className="outreach">{o.smoke_examples[state].rows.slice(0, 6).map((r) => (
+                <li key={r.fips}><b>{r.county}</b> <span className="muted">· {r.zips.length} zips</span>
+                  <div className="small">{Object.entries(r.groups).map(([k, v]) => `${k}: ~${v?.toLocaleString()}`).join(' · ')}</div>
+                  <div className="small muted">{r.reasons.join(' · ')}</div></li>
+              ))}</ol>
+              <div className="small muted">Actions 1–2 days ahead: N95 masks and air purifiers through community partners, inhaler refill reminders, stay-indoors advice for people with asthma or COPD.</div>
+            </div>
+          )}
+        </>
       )}
       <div className="small muted">How to use it: run the suggested search in your own patient records (e.g. patients 65+ in these zip codes), or use no-name outreach: pop-up vaccine clinics, mailers to these zips, senior centers, tribal clinics, pharmacies.</div>
     </div>

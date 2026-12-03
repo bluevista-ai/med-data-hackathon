@@ -271,7 +271,7 @@ def smoke_trigger(cr: pd.DataFrame, zips: dict, areas: pd.DataFrame) -> tuple[li
         rows.append({
             "hsa_id": r.hsa_nci_id, "area": area_name.get(r.hsa_nci_id), "state": r.state,
             "county": f"{r.county}, {r.state}", "fips": r.fips, "zips": zips.get(r.fips, []),
-            "groups": {"Adults with asthma or COPD": _r(r.resp_burden, 0)},
+            "groups": {"People with asthma or COPD (est.)": _r(r.resp_burden, 0)},
             "reasons": [f"AQI forecast {int(r.aqi)} ({r.param}) for {r.valid}", *r.risk_reasons],
             "trigger": f"Unhealthy air forecast near {r.aqi_area}",
             "active": True, "score": _r(r.score, 2), "risk_multiplier": _r(r.risk_multiplier, 2),
@@ -282,6 +282,41 @@ def smoke_trigger(cr: pd.DataFrame, zips: dict, areas: pd.DataFrame) -> tuple[li
     return df.sort_values(["state", "rank"]).to_dict(orient="records"), meta
 
 
+# Past bad-air days for the demo (observed AQI, EPA AQS), since the live trigger
+# may not fire on demo day. Labeled as historical examples in the app.
+SMOKE_EXAMPLES = {
+    "UT": ("2023-02-03", "Winter inversion along the Wasatch Front (fine particles, PM2.5)"),
+    "CA": ("2023-09-20", "Wildfire smoke across Northern California and the Bay Area (PM2.5)"),
+}
+
+
+def smoke_examples(cr: pd.DataFrame, zips: dict, areas: pd.DataFrame) -> dict:
+    aqi = pd.read_parquet(config.RAW / "aqi_daily.parquet")
+    aqi["fips"] = aqi["State Code"].str.zfill(2) + aqi["County Code"].str.zfill(3)
+    area_name = areas.set_index("hsa_nci_id").hsa_name
+    out = {}
+    for st, (day, note) in SMOKE_EXAMPLES.items():
+        d = (aqi[(aqi["Date"] == day) & (aqi.AQI >= 101)][["fips", "AQI", "Defining Parameter"]]
+             .rename(columns={"Defining Parameter": "param"}))
+        hit = cr.merge(d, on="fips", how="inner")
+        hit = hit[hit.state == st].copy()
+        hit["resp_burden"] = (hit.asthma.fillna(0) + hit.copd.fillna(0)) / 100 * hit["pop"]
+        hit["score"] = hit.resp_burden * hit.risk_multiplier * (hit.AQI - 100) / 50
+        rows = []
+        for i, r in enumerate(hit.sort_values("score", ascending=False).itertuples(), 1):
+            rows.append({
+                "rank": i, "hsa_id": r.hsa_nci_id, "area": area_name.get(r.hsa_nci_id), "state": st,
+                "county": f"{r.county}, {st}", "fips": r.fips, "zips": zips.get(r.fips, []),
+                "groups": {"People with asthma or COPD (est.)": _r(r.resp_burden, 0)},
+                "reasons": [f"Observed AQI {int(r.AQI)} ({r.param}) on {day}", *r.risk_reasons],
+                "trigger": note, "active": True, "score": _r(r.score, 2),
+                "risk_multiplier": _r(r.risk_multiplier, 2), "label": "observed",
+            })
+        out[st] = {"date": day, "note": note, "rows": rows,
+                   "label": "Historical example: observed AQI (EPA), shown as if it had been forecast"}
+    return out
+
+
 def main() -> None:
     risk = county_risk()
     zips = zips_by_county()
@@ -289,6 +324,7 @@ def main() -> None:
     hosp = hospital_numbers(areas)
     virus = virus_trigger(areas, cr, zips)
     smoke, smoke_meta = smoke_trigger(cr, zips, areas)
+    examples = smoke_examples(cr, zips, areas)
 
     area_out = {"generated_at": GENERATED, "target": config.MAIN_TARGET, "horizons": config.HORIZONS,
                 "note": "State forecast x the area's ER respiratory share vs its state. Estimated.",
@@ -297,6 +333,8 @@ def main() -> None:
         area_out["areas"][str(r.hsa_nci_id)] = {
             "name": r.hsa_name, "state": r.state, "counties": r.counties, "pop": _r(r.pop, 0),
             "risk_multiplier": _r(r.risk_multiplier, 2), "local_factor": _r(r.local_factor, 2),
+            # False where the CDC has no area-level ER data (e.g. all of California): area = state.
+            "local_data": bool(pd.notna(r.er_resp)),
             "latest": _r(r.latest), "forecast": [_r(getattr(r, f"f{h}")) for h in config.HORIZONS],
             "p10": [_r(getattr(r, f"p10_{h}")) for h in config.HORIZONS],
             "p90": [_r(getattr(r, f"p90_{h}")) for h in config.HORIZONS], "label": "estimated"}
@@ -312,7 +350,7 @@ def main() -> None:
          "virus_note": ("Expected respiratory admissions over the next 3 weeks for adults 65+ and children "
                         "under 5 (under-5 population approximated as 5/18 of under-18). Ranked by expected "
                         "admissions x county risk multiplier x the state's vaccination gap."),
-         "smoke": smoke_meta, "triggers": {"virus": virus, "smoke": smoke}},
+         "smoke": smoke_meta, "triggers": {"virus": virus, "smoke": smoke}, "smoke_examples": examples},
         separators=(",", ":"), default=str))
     pd.DataFrame(risk[["fips", "state", "county", "risk_multiplier", "risk_score"]]).to_parquet(
         config.PROCESSED / "county_risk.parquet", index=False)

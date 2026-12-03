@@ -35,6 +35,7 @@ Downloads are cached in `data/raw/` for a day (CMS files for a week); delete a f
 - `nursing_homes.py`: CMS daily nursing home staffing → state-week, with each quarter's release date
 - `features.py`: signals for each factor group, and their publication lags
 - `areas.py`: county risk multiplier, area and hospital forecasts, virus and smoke/bad-air outreach triggers
+- `shapes.py`: county shapes for the map, with area id and risk multiplier
 - `model.py`: LightGBM model, fair monthly-retrain backtest, 128 toggle versions, live forecast with range, drivers
 - `evaluate.py`: the two baselines and the fair-backtest scoring every model uses
 - `export.py`: writes the app's data files (shapes in `docs/DATA_CONTRACT.md`)

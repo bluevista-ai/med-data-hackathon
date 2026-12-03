@@ -5,6 +5,7 @@ import HospitalPicker from './HospitalPicker'
 import Drivers from './Drivers'
 import TrackRecord from './TrackRecord'
 import { ExecutiveView, OutreachView, StaffingView } from './RoleViews'
+import Methods, { type SourcesFile } from './Methods'
 import { useJson } from './data'
 import type { AreaFile, DriversFile, ForecastFile, ForecastPoint, Hospital, HospitalForecastFile, OutreachFile, Role, ScoresFile, StaffingDefaults, TargetId } from './types'
 
@@ -23,10 +24,17 @@ export default function App() {
   const hospNums = useJson<HospitalForecastFile>('hospital_forecast.json')
   const outreach = useJson<OutreachFile>('outreach.json')
   const staffing = useJson<StaffingDefaults>('staffing_defaults.json')
+  const sources = useJson<SourcesFile>('sources.json')
+  const [showMethods, setShowMethods] = useState(false)
+  const [replayIdx, setReplayIdx] = useState<number | null>(null) // null = live
+  const [showRisk, setShowRisk] = useState(false)
+  const [mapReady, setMapReady] = useState(false)
 
   // The claimed hospital and role live in the page address, so links are shareable.
   const params = new URLSearchParams(window.location.search)
   const [selected, setSelected] = useState<Hospital | null>(null)
+  // Captured once: the address is rewritten as soon as the hospital list loads.
+  const [initialId, setInitialId] = useState<string | null>(() => params.get('h'))
   const [role, setRole] = useState<Role>((params.get('role') as Role) in ROLES ? (params.get('role') as Role) : 'staffing')
   const [target, setTarget] = useState<TargetId>('resp_adm_per100k')
   const [horizon, setHorizon] = useState(2)
@@ -41,23 +49,25 @@ export default function App() {
         transitionDuration: animate ? 1200 : 0 })
   }
 
-  // Restore a claimed hospital from the address once the list has loaded.
+  // Restore a claimed hospital from the address once the list and the basemap
+  // have loaded (moving the map before the basemap loads left it blank).
   useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('h')
-    const h = id && hospitals.data?.hospitals.find((x) => x.id === id)
-    if (h) claim(h, false) // jump, don't animate, on page load
+    if (!mapReady || !initialId || !hospitals.data) return
+    const h = hospitals.data.hospitals.find((x) => x.id === initialId)
+    setInitialId(null)
+    if (h) claim(h, true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [hospitals.data])
+  }, [hospitals.data, mapReady, initialId])
 
   // Write the address only after the hospital list has loaded; otherwise the
   // first render would wipe ?h= before it can be restored above.
   useEffect(() => {
-    if (!hospitals.data) return
+    if (!hospitals.data || initialId) return // wait until a linked hospital is restored
     const q = new URLSearchParams()
     if (selected) q.set('h', selected.id)
     q.set('role', role)
     window.history.replaceState(null, '', `?${q.toString()}`)
-  }, [selected, role, hospitals.data])
+  }, [selected, role, hospitals.data, initialId])
 
   const fly = (key: keyof typeof VIEWS) =>
     setView({ ...VIEWS[key], pitch: is3d ? 45 : 0, bearing: 0, transitionDuration: 1200 })
@@ -91,6 +101,25 @@ export default function App() {
   }, [sf, togglesApply, combo, stateCode, target])
   const point = points.find((f) => f.target === target && f.horizon === horizon)
   const fullPoint = sf?.forecast.find((f) => f.target === target && f.horizon === horizon)
+
+  // Season replay: step through the held-out seasons' weeks.
+  const replayWeeks = forecast.data?.states['UT']?.replay?.[target]?.[String(horizon)]?.weeks ?? []
+  const replayWeek = replayIdx !== null ? replayWeeks[replayIdx] ?? null : null
+  const replay = useMemo(() => {
+    if (!replayWeek || !forecast.data) return null
+    const value: Record<string, number> = {}, ratio: Record<string, number> = {}
+    for (const [st, f] of Object.entries(forecast.data.states)) {
+      const r = f.replay?.[target]?.[String(horizon)]
+      const i = r ? r.weeks.indexOf(replayWeek) : -1
+      if (!r || i < 0 || r.forecast[i] === null) continue
+      value[st] = r.forecast[i] as number
+      const cf = r.carry_forward[i]
+      if (cf) ratio[st] = (r.forecast[i] as number) / cf
+    }
+    return { value, ratio }
+  }, [replayWeek, forecast.data, target, horizon])
+  const myReplay = sf?.replay?.[target]?.[String(horizon)]
+  const ri = replayWeek && myReplay ? myReplay.weeks.indexOf(replayWeek) : -1
 
   const override = useMemo(() => {
     if (!togglesApply || !combo) return null
@@ -136,10 +165,14 @@ export default function App() {
             {[1, 2, 3].map((h) => <option key={h} value={h}>{h}</option>)}
           </select>
         </label>
+        <button onClick={() => setShowMethods(true)}>Methods</button>
         <label className="slider">
           Week
-          <input type="range" min={0} max={0} value={0} disabled title="Season replay arrives in Phase 3" />
-          <span className="muted">{sf?.issued_for_week ?? ''}</span>
+          <input type="range" min={0} max={replayWeeks.length} value={replayIdx ?? replayWeeks.length}
+            onChange={(e) => { const v = Number(e.target.value); setReplayIdx(v >= replayWeeks.length ? null : v) }}
+            title="Drag back to replay past seasons" />
+          <span className={replayWeek ? 'toggled' : 'muted'}>{replayWeek ? `Replay: ${replayWeek}` : `Live: ${sf?.issued_for_week ?? ''}`}</span>
+          {replayWeek && <button className="link" onClick={() => setReplayIdx(null)} title="Back to live">×</button>}
         </label>
       </header>
 
@@ -184,6 +217,10 @@ export default function App() {
           onViewState={setView}
           override={override}
           areas={areas.data}
+          replay={replay}
+          selectedHsa={selected?.hsa_id ?? null}
+          showRisk={showRisk}
+          onMapLoad={() => setMapReady(true)}
         />
         <div className="mapcontrols">
           <button onClick={() => fly('US')}>US</button>
@@ -192,9 +229,12 @@ export default function App() {
           <button onClick={() => { setIs3d(!is3d); setView({ ...view, pitch: is3d ? 0 : 45, transitionDuration: 600 }) }}>
             {is3d ? '2D' : '3D'}
           </button>
+          <button className={showRisk ? 'active' : ''} onClick={() => setShowRisk(!showRisk)}>Community risk</button>
         </div>
         <div className="legend">
-          Column height: forecast · Color vs same week last year:
+          {showRisk && <>Shading: community risk (lighter = lower, purple = higher) · </>}
+          {selected?.hsa_id && <>Blue outline: your area · </>}
+          Column height: forecast · Color vs {replayWeek ? 'the latest known week' : 'same week last year'}:
           <span className="sw" style={{ background: 'rgb(70,160,220)' }} /> falling
           <span className="sw" style={{ background: 'rgb(90,200,140)' }} /> steady
           <span className="sw" style={{ background: 'rgb(245,190,70)' }} /> rising
@@ -216,7 +256,11 @@ export default function App() {
             {area && area.forecast[horizon - 1] !== null && (
               <div>
                 Area forecast: <b>{area.latest?.toFixed(1)} → {area.forecast[horizon - 1]?.toFixed(1)}</b> per 100k in {horizon} wk
-                <span className="muted"> (state forecast × local ER trend {area.local_factor}; risk ×{area.risk_multiplier})</span> <span className="lbl est">estimated</span>
+                <span className="muted">
+                  {area.local_data === false
+                    ? ` (no area-level ER data from the CDC here, so this is the state forecast; risk ×${area.risk_multiplier})`
+                    : ` (state forecast × local ER trend ${area.local_factor}; risk ×${area.risk_multiplier})`}
+                </span> <span className="lbl est">estimated</span>
               </div>
             )}
             {selected.coord_quality === 'zip_center' && <div className="muted">Map position is the zip code center.</div>}
@@ -229,6 +273,14 @@ export default function App() {
             </button>
           ))}
         </div>
+        {replayWeek && myReplay && ri >= 0 && (
+          <div className="replaybox">
+            <b>Replay: week ending {replayWeek}</b> ({stateCode}, {forecast.data?.targets[target].name.toLowerCase()})
+            <div className="bignum small2">{myReplay.forecast[ri]?.toFixed(1)} <span className="unit">forecast {horizon} wk earlier</span></div>
+            <div>Actual: <b>{myReplay.actual[ri]?.toFixed(1) ?? '–'}</b> · likely range {myReplay.p10[ri]?.toFixed(1)}–{myReplay.p90[ri]?.toFixed(1)} · carry forward {myReplay.carry_forward[ri]?.toFixed(1)}</div>
+            <div className="muted small">Map columns show every state's forecast for this week. Held-out season: the model never trained on it.</div>
+          </div>
+        )}
         {sf && point ? (
           <>
             <div className="bignum">
@@ -273,7 +325,7 @@ export default function App() {
             )}
             <Drivers d={drivers.data} state={stateCode} target={target} horizon={horizon} groups={groups} on={(id) => isOn(id)} />
             {sf.replay?.[target]?.[String(horizon)] && (
-              <TrackRecord r={sf.replay[target][String(horizon)]} unit={unit} horizon={horizon} />
+              <TrackRecord r={sf.replay[target][String(horizon)]} unit={unit} horizon={horizon} marker={replayWeek} />
             )}
             <div className="note">{forecast.data?.model_note}</div>
           </>
@@ -284,6 +336,7 @@ export default function App() {
         {role === 'population' && <OutreachView o={outreach.data} state={stateCode} hsaId={selected?.hsa_id ?? null} />}
         {role === 'executive' && <ExecutiveView h={selected} nums={nums} area={area} o={outreach.data} defaults={staffing.data} horizon={horizon} stateCode={stateCode} />}
       </aside>
+      {showMethods && <Methods onClose={() => setShowMethods(false)} scores={scores.data} sources={sources.data} staffing={staffing.data} />}
     </div>
   )
 }

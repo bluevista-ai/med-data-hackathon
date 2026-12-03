@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import DeckGL from '@deck.gl/react'
-import { ColumnLayer } from '@deck.gl/layers'
+import { ColumnLayer, GeoJsonLayer } from '@deck.gl/layers'
 import { Map } from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import type { AreaFile, ForecastFile, Hospital, TargetId } from './types'
@@ -34,6 +34,21 @@ interface Props {
   onViewState: (v: ViewState) => void
   override?: Record<string, number> | null // toggle version's forecast by state
   areas?: AreaFile | null
+  // Season replay: values and colors for a past week (ratio = forecast / latest known).
+  replay?: { value: Record<string, number>; ratio: Record<string, number> } | null
+  selectedHsa?: string | null
+  showRisk?: boolean
+  onMapLoad?: () => void
+}
+
+const COUNTIES = `${import.meta.env.BASE_URL}data/counties.geojson`
+type CountyProps = { fips: string; name: string; state: string; hsa?: string; risk_multiplier?: number }
+
+// Community risk 0.75 (light) to 1.35 (deep purple).
+function riskColor(r?: number): [number, number, number, number] {
+  if (r === undefined) return [0, 0, 0, 0]
+  const t = Math.min(1, Math.max(0, (r - 0.8) / 0.5))
+  return [Math.round(70 + 120 * t), Math.round(110 - 70 * t), Math.round(200 - 20 * t), Math.round(40 + 130 * t)]
 }
 
 // Surge level from forecast vs the same week last year.
@@ -53,11 +68,15 @@ export default function MapView(p: Props) {
     if (!p.forecast) return out
     for (const [st, f] of Object.entries(p.forecast.states)) {
       const pt = f.forecast.find((x) => x.target === p.target && x.horizon === p.horizon)
+      if (p.replay) {
+        if (p.replay.value[st] !== undefined) out[st] = { value: p.replay.value[st], ratio: p.replay.ratio[st] ?? null }
+        continue
+      }
       const v = p.override?.[st] ?? pt?.value
       if (pt && v !== undefined) out[st] = { value: v, ratio: pt.last_year ? v / pt.last_year : null }
     }
     return out
-  }, [p.forecast, p.target, p.horizon, p.override])
+  }, [p.forecast, p.target, p.horizon, p.override, p.replay])
 
   const local = (h: Hospital) =>
     p.target === 'resp_adm_per100k' && h.hsa_id ? p.areas?.areas[h.hsa_id]?.local_factor ?? 1 : 1
@@ -83,19 +102,44 @@ export default function MapView(p: Props) {
     onClick: (info) => info.object && p.onSelect(info.object),
   })
 
+  const risk = new GeoJsonLayer<CountyProps>({
+    id: 'risk',
+    data: COUNTIES,
+    visible: !!p.showRisk,
+    filled: true,
+    stroked: false,
+    pickable: !!p.showRisk,
+    getFillColor: (f) => riskColor(f.properties.risk_multiplier),
+  })
+  const area = new GeoJsonLayer<CountyProps>({
+    id: 'area',
+    data: COUNTIES,
+    visible: !!p.selectedHsa,
+    filled: true,
+    stroked: true,
+    getFillColor: (f) => (f.properties.hsa === p.selectedHsa ? [95, 179, 255, 45] : [0, 0, 0, 0]),
+    getLineColor: (f) => (f.properties.hsa === p.selectedHsa ? [95, 179, 255, 230] : [0, 0, 0, 0]),
+    lineWidthMinPixels: 1.5,
+    updateTriggers: { getFillColor: [p.selectedHsa], getLineColor: [p.selectedHsa] },
+  })
+
   return (
     <DeckGL
       viewState={p.viewState}
       onViewStateChange={(e) => p.onViewState(e.viewState as ViewState)}
       controller
-      layers={[layer]}
-      getTooltip={({ object }) =>
-        object && {
-          html: `<b>${(object as Hospital).name}</b><br/>${(object as Hospital).city}, ${(object as Hospital).state}`,
+      layers={[risk, area, layer]}
+      getTooltip={({ object, layer }) => {
+        if (!object) return null
+        if (layer?.id === 'risk') {
+          const c = (object as { properties: CountyProps }).properties
+          return { html: `<b>${c.name} County, ${c.state}</b><br/>Community risk ×${c.risk_multiplier ?? '–'}` }
         }
-      }
+        const h = object as Hospital
+        return { html: `<b>${h.name}</b><br/>${h.city}, ${h.state}` }
+      }}
     >
-      <Map mapStyle={BASEMAP} />
+      <Map mapStyle={BASEMAP} onLoad={() => p.onMapLoad?.()} />
     </DeckGL>
   )
 }

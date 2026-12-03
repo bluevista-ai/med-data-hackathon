@@ -43,7 +43,7 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
 | 1b | Local ER data, hospital list with coordinates, pickers, deploy | Thu afternoon | Every hospital on the map; picker works |
 | 2 | Factor groups and the real model | Done (Thu) | Model beats baselines; the 128 toggle versions are scored |
 | 3 | Local forecasts, B alerts, staffing | Thu ~5pm–9pm | Area and hospital forecasts, both B triggers, shifts and dollars exported |
-| 4 | App features (runs alongside 1–3) | Thu all day–night | All P0 screens read real files |
+| 4 | App features (runs alongside 1–3) | Done (Thu) | All P0 screens read real files |
 | 5 | Checkpoint, then P1 if time allows | Thu 8pm–late | P0 works end to end; P1 only after that |
 | 6 | Ship | Fri 8am–noon | Live site, memo, two-minute Loom, repo public, submitted |
 | 7 | Demo prep | Fri afternoon–Sat 9am | Rehearsed demo, Q&A answers, backup video |
@@ -203,7 +203,7 @@ Done: steps 5, 6, 9, 12, 14. **Phase 1 is complete.**
   - A profile card shows the hospital type, ER, star rating and area.
   - Column width and height scale with zoom.
 - **Deploy:** `.github/workflows/pages.yml` builds `app/` and publishes it on pushes to `main`. It needs Pages switched on (Settings → Pages → Source: GitHub Actions) when the repo goes public.
-- **Known issue (Phase 4 polish):** opening a shared link jumps to the hospital, but the basemap can stay blank until the map is moved.
+- **Known issue (fixed in Phase 4):** opening a shared link jumps to the hospital, but the basemap can stay blank until the map is moved.
 
 
 ### Phase 1 is done when
@@ -353,6 +353,21 @@ Built alongside Phases 1–3, against the data contract.
 - [ ] **Polish Utah and California:** check their areas, hospitals, outreach lists and replay by hand. They're the demo states.
 
 ---
+
+### Phase 4 status (2026-12-03)
+**Done**, checked in the browser:
+- **Methods page** (top bar): what we forecast, how we tested it, accuracy vs baselines by state, season and horizon, each group's gain, how local numbers are made, staffing sources, limits, and every source with its link (`sources.json`).
+- **Season replay:** the Week slider steps through the held-out seasons. The panel shows what we forecast for that week vs what happened; map columns show every state's forecast; the track record marks the week.
+- **Map:** the claimed hospital's area is outlined from county shapes (`pipeline/shapes.py`, Census 1:20m), and a "Community risk" layer shades counties by risk score. County level, not tract level: simpler, and it matches the outreach list.
+- **Smoke demo:** past bad-air days, observed EPA AQI, labeled as historical examples:
+  - Utah, 2023-02-03: Wasatch Front inversion, 6 counties
+  - California, 2023-09-20: Northern California and Bay Area smoke, 14 counties
+- **Fixed:** opening a shared link left the basemap blank. The hospital is now restored after the basemap loads, keeping the link's hospital until then.
+- **Found and flagged:** 274 of 945 areas, including all of California, have no area-level ER data from the CDC, so they use the state forecast. The app says so on the hospital card and the methods page.
+- **Not done (low value or P1):**
+  - simple/expert toggle modes (signals are already listed under each group)
+  - wastewater site dots (the CDC file has no site coordinates)
+  - tract-level risk
 
 ## Phase 5 – Thursday 8pm checkpoint, then P1
 - [ ] **Checkpoint:** can someone claim a Utah hospital and see a real forecast, toggles with measured gain, drivers, staffing dollars, the outreach list, the replay and the methods page?

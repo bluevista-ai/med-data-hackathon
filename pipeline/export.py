@@ -388,6 +388,39 @@ def staffing_defaults() -> dict:
     }
 
 
+SOURCES = [
+    # group, name, publisher, id/link, grain, used for
+    ("Target", "Weekly Hospital Respiratory Data (final + preliminary)", "CDC NHSN", "https://data.cdc.gov/d/ua7e-t2fy", "State, weekly, 2020-08 on", "What we forecast: respiratory admissions, bed and ICU occupancy", "nhsn_final"),
+    ("Local signal", "ED visit trajectories by Health Service Area", "CDC NSSP", "https://data.cdc.gov/d/rdmq-nq56", "~950 county-group areas, weekly, 2022-10 on", "Area forecasts; state ER signal", "nssp_hsa"),
+    ("Viruses", "Wastewater viral activity: COVID, flu A, RSV", "CDC NWSS", "https://data.cdc.gov/d/atcp-73re", "~1,770 sites, weekly, 2022 on", "Lead signal", "wastewater"),
+    ("Viruses", "Wastewater measles detections", "CDC NWSS", "https://data.cdc.gov/d/akvg-8vrb", "833 sites, 2024-04 on", "Lead signal", "measles_ww"),
+    ("Weather", "Historical weather archive", "Open-Meteo", "https://open-meteo.com/en/docs/historical-weather-api", "61 population-weighted points, daily, 2022-06 on", "Snow, cold, heat", None),
+    ("Air", "Daily AQI by county", "EPA AQS", "https://aqs.epa.gov/aqsweb/airdata/download_files.html", "County, daily, 2022 to 2026-06", "Air signal", None),
+    ("Air", "Reporting-area AQI forecasts (reportingarea.dat)", "EPA AirNow", "https://files.airnowtech.org/", "~2,000 areas, next day", "Smoke and bad-air trigger", None),
+    ("Protection", "Influenza vaccination coverage", "CDC", "https://data.cdc.gov/d/vh55-3he6", "State x age, monthly", "Experimental toggle; outreach reasons", "flu_vax"),
+    ("Discharge pressure", "Payroll-Based Journal daily nurse staffing", "CMS", "https://data.cms.gov/quality-of-care/payroll-based-journal-daily-nurse-staffing", "Every nursing home, daily, 16 quarters", "Experimental toggle", None),
+    ("Economy", "Weekly unemployment claims (ar539)", "US Department of Labor", "https://oui.doleta.gov/unemploy/csv/ar539.csv", "State, weekly", "Economy toggle", None),
+    ("Community risk", "PLACES county estimates (2025 release)", "CDC", "https://data.cdc.gov/d/swc5-untb", "County", "Risk score: chronic disease", "places_county"),
+    ("Community risk", "Social Vulnerability Index 2022", "CDC/ATSDR", "https://www.atsdr.cdc.gov/place-health/php/svi/", "County", "Risk score: age, poverty, uninsured, no car", None),
+    ("Hospitals", "Hospital General Information", "CMS", "https://data.cms.gov/provider-data/dataset/xubh-q36u", "5,435 hospitals", "Claim your hospital", "cms_hospitals"),
+    ("Hospitals", "Hospital Provider Cost Report 2024", "CMS", "https://data.cms.gov/provider-compliance/cost-report/hospital-provider-cost-report", "Hospital", "Beds; share of area", None),
+    ("Hospitals", "Timely and Effective Care (ER volume, EDV)", "CMS", "https://data.cms.gov/provider-data/dataset/yv7e-xc69", "Hospital", "Respiratory ER visit estimate", "cms_timely_care"),
+    ("Geography", "Batch geocoder; gazetteer; zip-county relationship file", "US Census Bureau", "https://geocoding.geo.census.gov/", "Address, county, zip", "Hospital locations; zips in outreach", None),
+]
+
+
+def sources_file() -> dict:
+    man_path = config.RAW / "manifest.json"
+    man = json.loads(man_path.read_text()) if man_path.exists() else {}
+    rows = []
+    for group, name, pub, url, grain, use, key in SOURCES:
+        m = man.get(key or "", {})
+        rows.append({"group": group, "name": name, "publisher": pub, "url": url, "coverage": grain,
+                     "used_for": use, "rows": m.get("rows"), "downloaded": (m.get("downloaded_at") or "")[:10] or None,
+                     "label": "observed"})
+    return {"generated_at": GENERATED, "sources": rows}
+
+
 def main() -> None:
     print("Writing app data:")
     _write("hospitals.json", {"generated_at": GENERATED, "hospitals": hospitals()})
@@ -397,6 +430,7 @@ def main() -> None:
     _write("outreach.json", {"generated_at": GENERATED, "triggers": {"virus": [], "smoke": []},
                              "note": "Filled in Phase 3. Rows are places and groups, never people."})
     _write("staffing_defaults.json", staffing_defaults())
+    _write("sources.json", sources_file())
     if _model_ready():
         model_report()
 

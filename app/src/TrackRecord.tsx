@@ -1,7 +1,7 @@
 import type { ReplaySeries } from './types'
 
 // Forecast made h weeks ahead vs what happened, over the held-out seasons.
-export default function TrackRecord({ r, unit, horizon }: { r: ReplaySeries; unit: string; horizon: number }) {
+export default function TrackRecord({ r, unit, horizon, marker }: { r: ReplaySeries; unit: string; horizon: number; marker?: string | null }) {
   const W = 340, H = 150, P = 26
   const n = r.weeks.length
   if (n < 2) return null
@@ -26,6 +26,9 @@ export default function TrackRecord({ r, unit, horizon }: { r: ReplaySeries; uni
         <polyline points={line(r.carry_forward)} className="cf" />
         <polyline points={line(r.actual)} className="actual" />
         <polyline points={line(r.forecast)} className="fc" />
+        {marker && r.weeks.indexOf(marker) >= 0 && (
+          <line x1={x(r.weeks.indexOf(marker))} x2={x(r.weeks.indexOf(marker))} y1={8} y2={H - P} className="marker" />
+        )}
         <text x={P} y={10} className="tick">{max.toFixed(0)} {unit}</text>
         <text x={P} y={H - 8} className="tick">{r.weeks[0]}</text>
         <text x={W - 6} y={H - 8} className="tick" textAnchor="end">{r.weeks[n - 1]}</text>

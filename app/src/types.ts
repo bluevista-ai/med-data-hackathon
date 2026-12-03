@@ -111,6 +111,7 @@ export interface AreaForecast {
   pop: number | null
   risk_multiplier: number | null
   local_factor: number | null
+  local_data?: boolean
   latest: number | null
   forecast: (number | null)[]
   p10: (number | null)[]
@@ -155,6 +156,7 @@ export interface OutreachFile {
   virus_note: string
   smoke: { source: string | null; areas_forecast: number; threshold_aqi: number; max_aqi?: number; note: string }
   triggers: { virus: OutreachRow[]; smoke: OutreachRow[] }
+  smoke_examples?: Record<string, { date: string; note: string; label: string; rows: OutreachRow[] }>
 }
 
 export interface StaffingDefaults {
