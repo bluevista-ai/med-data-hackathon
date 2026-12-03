@@ -1,10 +1,29 @@
 # Surge Watch – Product Requirements (PRD)
 
-> Started from Boston's notes on 2026-12-03. **This repo copy is now the working source.**
+> Last updated 2026-12-03 (end of Phase 3). Working copy: `docs/PRD.md` on the `boston` branch of [bluevista-ai/med-data-hackathon](https://github.com/bluevista-ai/med-data-hackathon/tree/boston).
 
 **In one line:** a national hospital command center. It forecasts hospital demand 1–3 weeks ahead (option A) and flags preventable respiratory surges and who to reach first (option B). It uses only free public data, is shown on a 3D map of every US hospital, and Utah and California are the polished demo states. See [PLAN.md](PLAN.md) for the build phases and [DATA_SOURCES.md](DATA_SOURCES.md) for every dataset.
 
-Drafted by Boston and Claude, 2026-12-03. Built on the agreed A + B direction (Daentra Hackathon Solution Options), the product spec (Daentra Hackathon Product and Persona) and the 8 toggle groups approved 2026-12-02 (Daentra Hackathon National Data Pass (Decisions (2026-12-02))). "Surge Watch" is a placeholder name.
+Drafted by Boston and Claude, 2026-12-03. Option A is a 1–3 week hospital demand and staffing early warning; option B is a preventable-surge outreach alert. "Surge Watch" is a placeholder name.
+
+## Status and results (2026-12-03)
+Phases 0–3 of [PLAN.md](PLAN.md) are built on the `boston` branch; Phase 4 (app polish) is next.
+- **Forecast accuracy (respiratory admissions per 100k):** on two held-out flu seasons, using only data published by each forecast date, the error is lower than the better simple baseline by:
+  - 2024–25: 16–30% nationally, 32–35% in Utah, 19–37% in California
+  - 2025–26: 38–42% nationally, 30–33% in Utah, 42–51% in California
+- **Bed and ICU occupancy:** mostly better at 1–2 weeks; mixed at 3 weeks. Full tables are in `reports/model_scores.md`.
+- **Which data helps:** viruses (wastewater + ER) is the clear win (6.5% lower error nationally); weather helps a little. Air, economy and community are within ±1% (noise). Vaccination and nursing home staffing didn't help, so they're **experimental**: off by default, still switchable.
+- **In the app today:**
+  - claim any of 5,435 hospitals, with a shareable link
+  - a 3D map with hospital columns
+  - 128 real toggle versions showing each group's measured gain
+  - forecast with likely range
+  - what's driving it
+  - track record against past seasons
+  - staffing shifts and dollars
+  - an outreach list with CSV
+  - an executive summary
+- **Smoke and bad-air trigger:** built on AirNow's next-day forecast, but nothing fires today (national max forecast AQI 90). Not yet validated: experimental.
 
 ## Problem
 - Hospitals post staff schedules 4–6 weeks ahead, but most learn about a surge only when the ER fills. They then pay overtime and agency rates, board patients in the ER and cancel surgeries. In quiet weeks the opposite happens and staff sit idle.
@@ -18,10 +37,10 @@ Drafted by Boston and Claude, 2026-12-03. Built on the agreed A + B direction (D
 | **Population health manager** (secondary) | Which areas and groups should we focus on this week to prevent admissions? | Preventable surge alert; outreach areas and age groups with reasons; CSV export |
 | **Executive** (summary) | What will this cost or save us? | One-screen summary: expected surge, dollars at stake, preventable admissions in reach |
 
-Buyer and incentive caveats are in Daentra Hackathon Goal and Inefficiency Research (Caveat 1 Hospital incentives).
+**Buyer:** hospitals and systems paid to keep people out of the hospital (ACOs, Medicare Advantage risk contracts, global budgets), or any hospital that's full and short-staffed. Caveat: a hospital paid per admission may not want fewer admissions. The staffing savings appeal to every hospital; the prevention story appeals to the right buyers.
 
 ## Goals and success measures
-**Judging fit:** creativity with data, original modeling against a baseline, and useful results (from the project notes (Judging)).
+**Judging fit:** creativity with data, original modeling against a baseline, and useful results (the three judging criteria in the participant brief).
 
 | Goal | Measure | Target |
 |---|---|---|
@@ -48,10 +67,10 @@ P0 = must ship Friday. P1 = ship if P0 is solid by Thursday evening. P2 = mentio
 ### P0
 1. **Claim your hospital.** A searchable picker over the CMS Hospital General Information list. Picking a hospital builds its profile:
    - its HSA and county
-   - beds and payer mix from the cost report
+   - beds from the cost report (payer mix: not built yet)
    - ER volume band
    - the area's risk multiplier
-   - nearby hospitals
+   - nearby hospitals (not built yet; P2 neighbors view)
 
    It has no login. A role picker (staffing, population health, executive) sets the home view.
 2. **Demand forecast (A).** The area's bed occupancy and respiratory admissions 1, 2 and 3 weeks ahead, each with a range (10th–90th percentile). It shows this time last year and the baseline for comparison. A hospital's own number is the area forecast scaled by its share of beds, and the screen says so.
@@ -108,7 +127,7 @@ P0 = must ship Friday. P1 = ship if P0 is solid by Thursday evening. P2 = mentio
 - Norovirus once a free feed exists.
 
 ## Data
-All free; full details and dataset IDs are in Daentra Hackathon National Data Pass.
+All free, no keys; full details and dataset IDs are in [DATA_SOURCES.md](DATA_SOURCES.md).
 
 | Group | Sources | Grain | Use |
 |---|---|---|---|
@@ -116,18 +135,18 @@ All free; full details and dataset IDs are in Daentra Hackathon National Data Pa
 | Local target | NSSP ER % (`rdmq-nq56`) | HSA, weekly | Local forecast and share |
 | Season and calendar | Week of year, holidays | Weekly | Baseline pattern |
 | Viruses | Wastewater COVID, flu, RSV (`atcp-73re`), measles (`akvg-8vrb`), ER trend | Site → HSA, weekly | Lead signal |
-| Weather | Open-Meteo historical weather and historical forecasts (as issued); NWS gridpoints for live forecasts; NCEI stations to check Utah snow | Point, daily | Snow, ice, cold, heat |
-| Air | EPA AQS (history), AirNow (recent and next-day forecast), NOAA smoke plumes; NOAA HRRR-Smoke 48-hour forecast (to verify) | County / polygon, daily | Air quality, smoke, B's smoke trigger |
+| Weather | Open-Meteo past weather at 61 population-weighted points; NWS gridpoints for live forecasts (alerts, scenarios) | Point, daily | Snow, ice, cold, heat |
+| Air | EPA AQS daily county AQI (history); AirNow next-day AQI forecast (no key); NOAA smoke plumes (map layer, P1) | County / point, daily | Air quality, smoke, B's smoke trigger |
 | Protection | Flu vaccination (`vh55-3he6`) | State × age, monthly | Size of the surge, B's outreach |
-| Discharge pressure | CMS daily nursing home staffing and census, Nursing Home Provider Info | Nursing home → county, quarterly | Bed blocking |
+| Discharge pressure | CMS daily nursing home staffing and census (each quarter used only after its release date) | Nursing home → state, quarterly | Bed blocking |
 | Economy | DOL weekly claims | State, weekly | Economic stress |
-| Risk multiplier | PLACES, SVI 2022, County Health Rankings, USDA | County / tract | Local scaling, outreach targeting |
+| Risk multiplier | PLACES (COPD, asthma, diabetes, heart disease, obesity), SVI 2022 (65+, poverty, uninsured, no car) | County | Outreach targeting |
 | Hospitals and zones | CMS Hospital General Info, cost reports, EDV; CDC county-group Health Service Areas (`hsa_nci_id`); Census tracts and county shapes | Hospital / county / tract | Claim, share, map |
 
 **Data rules:**
 - Model on percentages and per-hospital rates, never raw counts, and flag May–Oct 2024, when reporting was voluntary.
-- Lagged sources are for training only. For the current week, use the live sources (NWS, AirNow, NCEI stations).
-- Keys (if any) go in environment variables in the repo, never in this vault.
+- Every signal is delayed by its publication lag, so the backtest only uses what had been published.
+- No keys are needed. If a later source needs one, it goes in an environment variable, never in the repo.
 
 ## Model
 - **Targets:**
@@ -136,18 +155,21 @@ All free; full details and dataset IDs are in Daentra Hackathon National Data Pa
   - Horizons of 1, 2 and 3 weeks.
   - HSA-level ER % for local detail.
 - **Baselines:** "same week last year" and "this week carries forward". The memo leads with how much we beat these.
-- **Model:** gradient-boosted trees (LightGBM), one per horizon, with quantile outputs for the range. Per-feature contributions (SHAP) are summed by group for "what's driving it".
-- **Toggles:** one model per combination of the groups, 128 in all (season and calendar always on), each with its held-out score saved. Toggle versions predict one target (respiratory admissions per 100k) with the best-guess forecast only; the range and other targets come from the full model. Small tabular data, so training should take minutes. If time runs short, fall back to all groups, all-but-one (8) and baseline only (10 models).
+- **Model:** gradient-boosted trees (LightGBM), shallow and heavily regularized, one per target and horizon, predicting the change from the newest published week. Quantile models give the 10th–90th percentile range. Per-feature contributions (SHAP) are summed by group for "what's driving it".
+- **Default model:** season, viruses, weather, air, economy and community. Vaccination and nursing home staffing are left out because they didn't lower the held-out error; they remain toggles marked experimental.
+- **Toggles:** one model per combination of the groups, 128 in all (season and calendar always on), each with its held-out score saved. Toggle versions predict one target (respiratory admissions per 100k) with the best-guess forecast only; the range and other targets come from the full model. The full run takes about 11 minutes on a laptop.
 - **Training window:** from Oct 2022, when ER and wastewater data begin. 2020–22 is dropped as a COVID anomaly.
-- **Validation:** rolling-origin backtest with each signal delayed by its publication lag, retrained monthly. Future weather = the forecast as issued on that date, never the actual weather. Test seasons: 2024–25 (main) and 2025–26 (second test and replay).
+- **Validation:** rolling-origin backtest with each signal delayed by its publication lag, retrained monthly. Test seasons: 2024–25 (main) and 2025–26 (second test and replay).
+- **Weather uses past weather only.** Open-Meteo's archive of past forecasts covers only 7 days ahead and only from 2024, too short for a fair test at 1–3 weeks. Forecast weather is used for the daily alerts and scenarios instead.
 - **Local downscaling:**
-  - **To an area:** state forecast × the HSA's relative ER trend × its risk multiplier.
+  - **To an area:** state forecast × the area's ER respiratory share relative to its state (clipped 0.5–2). The risk multiplier is used for outreach ranking, not to scale the forecast.
   - **To a hospital:** the area forecast × the hospital's share of the area's beds, with the ER volume band used to turn ER % into rough visits.
 
   These are labeled estimates.
 - **B scoring:** these scores rank areas; they don't promise savings.
-  - **Virus trigger:** expected 65+ and under-5 respiratory admissions × (1 + vaccination gap) × risk multiplier.
-  - **Smoke trigger:** forecast air-quality severity × asthma and COPD prevalence × age and risk multiplier.
+  - **Virus trigger:** expected 65+ and under-5 respiratory admissions over 3 weeks (state age-group rates × county population) × risk multiplier × the state's vaccination gap. Under-5 population is approximated as 5/18 of under-18.
+  - **Smoke trigger:** forecast AQI above 100 × asthma and COPD burden × risk multiplier.
+- **Staffing math (assumed, editable):** extra occupied beds ÷ patients per RN (California Title 22 ratios) → RN shifts. Book-now cost at staff rates ($45/hour, BLS 2024 median) vs react-late cost at half overtime ($67.50) and half agency ($90.54/hour, SIA/NATHO 2025 bill rate).
 
 ## Architecture
 - **Repo:** [bluevista-ai/med-data-hackathon](https://github.com/bluevista-ai/med-data-hackathon).
@@ -159,14 +181,13 @@ All free; full details and dataset IDs are in Daentra Hackathon National Data Pa
   - Small JSON or GeoJSON files for the app: forecasts by area and horizon, model scores per combination, hospital profiles, map layers
 - **App:** static site (Vite + React) with deck.gl 9 and a MapLibre basemap, hosted on GitHub Pages. No back end; everything is precomputed. Live map layers (radar, NWS alerts) are fetched directly from the browser.
 - **AI briefing (P1):** a templated prompt over the model's numbers. If it can't run without an exposed key, ship pre-generated briefings for the demo weeks.
-- **Prelint:** run it on PRs to qualify for the credits prize (from the project notes (Logistics and prizes)).
+- **Prelint:** connected to the repo; run it on PRs to qualify for the credits prize.
 
 ## Build plan to Friday noon
 | When | Pipeline / model | App | Story |
 |---|---|---|---|
-| Thu morning | Fetch and clean NHSN, NSSP, wastewater, hospitals; baselines | Scaffold app, map with hospital columns, hospital picker | Confirm demo region and team roles |
-| Thu afternoon | Weather, vaccination, nursing home, claims, risk multiplier features; train all groups and the 128 versions | Forecast panel, toggles, what's driving it | – |
-| Thu evening | Export JSON; downscale to HSA and hospital; B scoring | Role views, staffing and dollars, outreach list, replay | **Checkpoint:** P0 working end to end? Start P1 only if yes |
+| Thu (done) | Data, baselines, all 8 groups, model and 128 versions, area and hospital forecasts, both triggers | Map, picker, toggles, drivers, track record, role views | Demo region decided |
+| Thu evening | Smoke example for the demo; checks | Phase 4 polish: season replay slider, area outlines, methods page | **Checkpoint:** P0 working end to end? Start P1 only if yes |
 | Fri morning (by ~10am) | Freeze numbers | Methods page, polish, deploy to Pages | Memo, Loom, make repo public |
 | Fri noon | – | – | **Submit** |
 
@@ -187,7 +208,7 @@ For the two-minute Loom and Saturday's live demo:
 - [ ] Loom: two minutes (decided 2026-12-03)
 - [ ] Live site URL on GitHub Pages
 - [ ] Every screen labels observed / estimated / assumed
-- [ ] Registered team leader submits (likely Devpost; check Discord)
+- [ ] Team leader submits (the team is handling registration and the submission channel)
 
 ## Risks
 | Risk | Plan |
@@ -202,7 +223,7 @@ For the two-minute Loom and Saturday's live demo:
 
 ## Decisions (2026-12-03)
 Boston decided:
-- **Demo region:** Utah, the whole state.
+- **Demo region:** Utah, the whole state, plus California.
 - **B:** add the smoke and bad-air trigger.
 - **Team:** everyone owns everything; no split by area.
 - **Repo:** make it public Friday morning.
@@ -223,6 +244,6 @@ Boston decided:
   - Toggles scored on one target, best guess only.
 
 ## Open questions
-- Who registers as team leader and submits.
 - Product name ("Surge Watch" is a placeholder).
-- Defaults for the staffing assumptions (nurse-to-patient ratios, staff vs agency rates). Pick sources for these in the memo.
+- A past smoke or inversion day to demo the smoke trigger (nothing fires live today).
+- Sanity-check the live Utah forecast against this week's data before the demo: the model expects a big early flu rise (about +80% in 2 weeks, with a wide range).
