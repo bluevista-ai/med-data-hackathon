@@ -1,0 +1,290 @@
+# Surge Watch – Build Plan
+
+How we get from an empty repo to a submitted product by **Fri 2026-12-04 at noon**, then the live demo **Sat 2026-12-05 at 9am**. What we build and why is in [PRD.md](PRD.md); every dataset is in [DATA_SOURCES.md](DATA_SOURCES.md).
+
+Written 2026-12-03. Phase 1 is broken into individual steps; later phases list exactly what has to be done and how we know it's finished. Times are targets, not promises. The **Thursday 8pm checkpoint** decides what gets cut.
+
+## Ground rules
+- **Branches:**
+  - This work lives on the `boston` branch, so it can't conflict with anything on `main`. Merge `main` into `boston` whenever `main` changes.
+  - Open a PR into `main` once Phase 1 works.
+- **Whole team owns everything.** Claim a task (GitHub issue or a message in the team chat) before starting it, and keep pull requests small.
+- **The repo goes public Friday morning.** Never commit keys, tokens or `.env` files. Raw data stays out of git (`data/raw/` is ignored).
+- **Data rules:**
+  - Model percentages and per-hospital rates, never raw counts.
+  - Flag May–Oct 2024, when hospital reporting was voluntary.
+  - Lagged sources are for training only; live sources are for the current week.
+- **Label every number shown in the app** as observed, estimated or assumed.
+
+## Phases at a glance
+| Phase | What | When (target) | Done when |
+|---|---|---|---|
+| 0 | Setup and team admin | Thu morning, ~1 hour | Repo skeleton, issues, Prelint, submitter named |
+| **1** | **Foundation: core data, baselines, app shell** | **Thu by ~2pm** | **Baseline scores for Utah and all states; app shows Utah hospitals on a map** |
+| 2 | Factor groups and the real model | Thu ~2pm–7pm | Model beats baselines; the 256 toggle versions are scored |
+| 3 | Local forecasts, B alerts, staffing | Thu ~5pm–9pm | Area and hospital forecasts, both B triggers, shifts and dollars exported |
+| 4 | App features (runs alongside 1–3) | Thu all day–night | All P0 screens read real files |
+| 5 | Checkpoint, then P1 if time allows | Thu 8pm–late | P0 works end to end; P1 only after that |
+| 6 | Ship | Fri 8am–noon | Live site, memo, two-minute Loom, repo public, submitted |
+| 7 | Demo prep | Fri afternoon–Sat 9am | Rehearsed demo, Q&A answers, backup video |
+| 8 | After the hackathon | – | Roadmap only (PRD P2) |
+
+---
+
+## Phase 0 – Setup and team admin
+- [ ] **Name the submitter.** One person registers as team leader. Check Discord for the submission channel (likely Devpost).
+- [ ] **Prelint:** connect it to the repo before the first PR; it's needed for the credits prize. The registration code is in the kickoff notes.
+- [ ] **Repo skeleton** on `boston`: `pipeline/`, `app/`, `docs/`, `data/`, `.gitignore`. *(Done in the first commit on this branch.)*
+- [ ] **Turn the P0 features and the Phase 1–3 tasks into GitHub issues** so people can claim them.
+- [ ] Everyone clones the repo and checks out `boston`.
+
+---
+
+## Phase 1 – Foundation (detailed)
+**Goal:** real data in, a first honest score out, and an app shell the rest of the work plugs into. Two tracks run side by side.
+
+### Track 1A – Pipeline and baselines
+**1. Python environment**
+- Python 3.11+, in a virtual environment at `.venv/` (ignored by git).
+- `pipeline/requirements.txt`:
+  - `pandas`, `pyarrow`, `requests`, `numpy`
+  - `lightgbm`, `scikit-learn`, `shap`
+  - `geopandas`, `shapely`
+  - `holidays`
+- Check: `python -c "import lightgbm, geopandas"` runs.
+
+**2. Config** – `pipeline/config.py`
+- Paths: `data/raw/`, `data/interim/`, `data/processed/`, `app/public/data/`.
+- Dataset IDs (from DATA_SOURCES.md):
+  - NHSN `ua7e-t2fy` (final) and `mpgq-jmmr` (preliminary)
+  - NSSP `rdmq-nq56` and `vjzj-u7u8`
+  - wastewater `atcp-73re`, measles `akvg-8vrb`
+  - flu vaccination `vh55-3he6`
+  - CMS hospital list `xubh-q36u`
+- Constants:
+  - Utah's state FIPS is `49`.
+  - Forecast horizons are 1, 2 and 3 weeks.
+  - Held-out seasons are 2023–24 and 2025–26.
+  - A season runs from week 40 to week 20 of the next year.
+  - The reporting-gap window is 2024-05-01 to 2024-10-31.
+
+**3. Download helper** – `pipeline/fetch.py`
+- A function that pages through any data.cdc.gov dataset (Socrata `$limit` / `$offset`, 50,000 rows per page) and saves it to `data/raw/<id>.parquet`.
+- It skips the download if the file is less than a day old, and writes a `data/raw/manifest.json` with each dataset's download time and row count.
+- No key is needed for the data.cdc.gov or data.cms.gov downloads.
+
+**4. Hospital data (the forecast target)** – `pipeline/targets.py`
+- Download both NHSN datasets. Use the final file for history and the preliminary file for the newest weeks that aren't final yet.
+- **Check the actual column names first** (e.g. `pctinptbedsocc`, `pcticubedsocc`, the admissions-by-age fields and the hospitals-reporting counts). Write the mapping in one place.
+- Build one table, one row per state per week, with:
+  - inpatient bed occupancy %
+  - ICU occupancy %
+  - flu + COVID + RSV new admissions per reporting hospital
+  - admissions by age band (0–4, 5–17, 18–49, 50–64, 65–74, 75+)
+  - hospitals reporting
+  - a `reporting_gap` flag
+- Per 100,000 people: use state population summed from the SVI county file (`E_TOTPOP`), so we don't need a Census API key.
+- Save to `data/processed/targets_state_week.parquet`.
+- **Sanity check:** Utah, week ending 2026-11-21, should show about 6,170 inpatient beds and 4,210 occupied, 850 ICU beds occupied, 133 new flu admissions and 28 COVID. These figures were checked by hand on 2026-12-02. Fail loudly if they're far off.
+
+**5. Local ER data** – `pipeline/local.py`
+- Download NSSP `rdmq-nq56`. Build an area-week table (Health Service Area × week) with ER % for COVID, flu and RSV. Use the pathogen columns, not "combined".
+- Save the county → area mapping the dataset carries.
+- Save to `data/processed/er_hsa_week.parquet`.
+- Check: Utah has about 11 areas, and San Juan County is its own area.
+
+**6. Hospital list** – `pipeline/hospitals.py`
+- Download CMS Hospital General Information `xubh-q36u` from the data.cms.gov provider-data API: 5,435 hospitals.
+- Keep these fields: CMS ID, name, address, city, state, county, type, ownership, ER yes/no and star rating.
+- Get coordinates by geocoding addresses with the free Census geocoder batch service (no key). If that's slow, use zip centroids as a first pass.
+- Export `app/public/data/hospitals.json`, all US hospitals, with these minimal fields: `id`, `name`, `city`, `state`, `county`, `lat`, `lon`, `type`, `er`.
+- Check: about 50 Utah hospitals have coordinates.
+
+**7. Baselines and the scoring harness** – `pipeline/evaluate.py`
+- Two baselines, for every state, target and horizon:
+  - **Same week last year:** the value 52 weeks before the target week.
+  - **Carry forward:** the latest observed value.
+- **Rolling-origin backtest:**
+  - For each week in the held-out seasons, forecast 1, 2 and 3 weeks ahead using only data up to that week.
+  - Score it with mean absolute error (MAE) and mean absolute percentage error (MAPE).
+  - Weeks flagged as the reporting gap are scored separately, not mixed in.
+- This harness is reused for every model in Phase 2, so the comparison is always the same test.
+- Outputs:
+  - `reports/baselines.json`
+  - a Markdown table at `reports/baselines.md`, by horizon, for Utah and the national average
+- **This is the first real result:** how hard the problem is, and the number the model has to beat.
+
+**8. Data contract for the app** – `docs/DATA_CONTRACT.md`
+- Write down the exact JSON shape of every file the app reads, so the app can be built with placeholder files before the model exists:
+  - `hospitals.json`
+  - `forecast_state.json`: state × week × horizon, with a point value, p10/p90 and baselines
+  - `forecast_area.json`
+  - `drivers.json`: contribution of each factor group
+  - `scores.json`: held-out score for each of the 256 group combinations
+  - `outreach.json`: B's virus and smoke triggers
+  - `staffing_defaults.json`
+- Each file carries `generated_at` and a `label` field (observed, estimated or assumed) for every value the app displays.
+
+**9. Pipeline runner** – `pipeline/run_all.py`
+- One command runs steps 3–7 in order: `python -m pipeline.run_all`.
+
+### Track 1B – App shell
+**10. Scaffold** – `app/`
+- Vite + React + TypeScript.
+- Libraries:
+  - `deck.gl` 9 (`@deck.gl/react`, `@deck.gl/layers`, `@deck.gl/aggregation-layers`)
+  - `react-map-gl` with `maplibre-gl`, using a free basemap style (e.g. CARTO Positron or Dark Matter, which need no key)
+
+**11. Map**
+- Opens on the US, with a button to fly to Utah.
+- Hospitals from `hospitals.json` drawn as 3D columns. Height is a placeholder (constant or bed count) until forecasts exist.
+- A 2D/3D toggle.
+
+**12. Hospital picker and role picker**
+- Search box over `hospitals.json`. Picking a hospital flies the map to it and stores the choice in the page address, so links are shareable.
+- Role picker: staffing, population health or executive.
+
+**13. Layout**
+- Top bar: hospital, horizon (1, 2 or 3 weeks), date slider.
+- Left: factor panel, with the 8 groups as placeholder toggles.
+- Right: forecast panel, showing a placeholder chart that reads `forecast_state.json` from the data contract.
+
+**14. Deploy**
+- A GitHub Actions workflow builds `app/` and publishes it to GitHub Pages on each push to `main`.
+- Until the repo is public, Pages may not be available for a private repo on our plan. Test the build locally, and switch Pages on Friday morning when the repo goes public.
+
+### Phase 1 is done when
+- [ ] `python -m pipeline.run_all` downloads and builds the targets, area ER data and the hospital list, and passes the Utah sanity check.
+- [ ] `reports/baselines.md` shows baseline errors at 1, 2 and 3 weeks for Utah and nationally.
+- [ ] The app runs locally: the US map with every hospital, fly to Utah, pick a hospital, the panels reading placeholder JSON.
+- [ ] `docs/DATA_CONTRACT.md` is written, and placeholder files match it.
+
+---
+
+## Phase 2 – Factor groups and the real model
+**Features.** Each group becomes state-week (and where possible area-week) features, with 1–4 week lags and rolling averages:
+- [ ] **Season and calendar:**
+  - week of year (sine and cosine)
+  - holiday weeks (the `holidays` package)
+  - state school start (hand-made table for Utah and big states; national approximation otherwise)
+  - TSA daily volumes averaged by week (national)
+- [ ] **Viruses:**
+  - wastewater COVID, flu and RSV activity (`atcp-73re`), averaged per state and area, weighted by population served
+  - measles wastewater (`akvg-8vrb`)
+  - the NSSP ER trend
+- [ ] **Weather:**
+  - From NCEI daily summaries (no token) for stations in each state, aggregated by week: snowfall, snow depth, minimum and maximum temperature.
+  - Cold-snap and heat flags, and days of snow per week.
+- [ ] **Air:** EPA AQS daily AQI by county → weekly mean and count of unhealthy days; NOAA HMS smoke days per county → weekly.
+- [ ] **Protection:** flu vaccination by state and age (`vh55-3he6`), the share vaccinated so far this season for 65+ and 6 months–4 years.
+- [ ] **Discharge pressure:** CMS daily nursing home staffing and census, summed per state per week: staffing hours per resident and the agency share. Nursing Home Provider Info gives free beds. Carry forward between quarterly releases.
+- [ ] **Economy:** DOL weekly unemployment claims by state (`ar539.csv`).
+- [ ] **Community risk multiplier:** PLACES, SVI 2022, County Health Rankings and USDA rolled into a single score per county and area. Used for scaling and targeting, and tested as a feature.
+
+**Model**
+- [ ] LightGBM, one model per horizon (1, 2, 3 weeks), trained on all states.
+  - Targets: inpatient occupancy %, ICU %, respiratory admissions per 100k (with age bands for B).
+  - Quantile versions give the 10th and 90th percentile range.
+- [ ] Same rolling-origin test as the baselines (Phase 1, step 7); report the % improvement over the better baseline.
+- [ ] **What's driving it:** SHAP contributions summed by factor group for each forecast → `drivers.json`.
+- [ ] **Toggle versions:**
+  - Train one model for every combination of the 8 groups (256), and save each version's held-out score and forecasts → `scores.json`.
+  - If that takes too long, fall back to all groups, all-but-one (8) and baseline only: 10 versions.
+  - Season and calendar always stays on as the floor.
+- [ ] Groups with no measurable gain (likely snow or economy) are marked **experimental** in `scores.json`.
+
+**Done when:** the full model beats the better baseline at 1–3 weeks for Utah and nationally, and every group's gain is measured and saved.
+
+---
+
+## Phase 3 – Local forecasts, B alerts, staffing
+- [ ] **Area forecast:** state forecast × the area's relative ER trend × its risk multiplier → `forecast_area.json`, labeled estimated.
+- [ ] **Hospital forecast:**
+  - Area forecast × the hospital's share of the area's beds, using CMS cost report beds; join on CMS ID.
+  - The ER volume band (CMS measure EDV) turns ER % into rough visit counts.
+  - Labeled estimated.
+- [ ] **B, virus trigger (weekly):**
+  - Expected 65+ and under-5 respiratory admissions × (1 + vaccination gap) × risk multiplier.
+  - Ranked list of areas and counties, with the reasons for each.
+- [ ] **B, smoke and bad-air trigger (daily):**
+  - Fires when the AirNow next-day forecast or smoke reaches an unhealthy level. Verify the NOAA HRRR-Smoke 48-hour forecast; use it if it works.
+  - Ranked by asthma and COPD prevalence (PLACES) × age × risk multiplier.
+  - Test at state level against the daily ER share for acute respiratory illness (`vjzj-u7u8`) and bed occupancy, including big past smoke events. If it shows no effect, label it experimental.
+- [ ] `outreach.json` and the CSV export format.
+- [ ] **Staffing defaults:** `staffing_defaults.json` holds nurse-to-patient ratios by unit, staff vs overtime vs agency hourly rates, and shift length. Each is an assumption with a cited source in the memo, and editable in the app.
+- [ ] **Season replay data:** for the held-out 2025–26 season, what we forecast 2 weeks ahead vs what happened, plus the baselines, every week.
+
+**Done when:** every file in the data contract is produced from real data.
+
+---
+
+## Phase 4 – App features (P0)
+Built alongside Phases 1–3, against the data contract.
+- [ ] **Forecast panel:** 1–3 week forecast with its range, last year, both baselines, and units (ED, ICU, adult, pediatric) where the data has them.
+- [ ] **Factor toggles:**
+  - The 8 groups load the matching version from `scores.json` and show the held-out gain for each.
+  - Simple and expert modes.
+  - Experimental groups are marked.
+- [ ] **What's driving it:** a stacked bar by factor group.
+- [ ] **Staffing view:** extra beds → RN shifts per unit → book-now vs react-late cost, with editable assumptions.
+- [ ] **Population health view:** both B triggers, the ranked areas with reasons, CSV export, and outreach areas highlighted on the map.
+- [ ] **Executive view:** a one-screen summary of surge, dollars and preventable admissions.
+- [ ] **Season replay:** a slider over 2025–26 that drives the map columns and the forecast vs actual chart.
+- [ ] **3D map:**
+  - column height = forecast load, color = surge level
+  - the claimed hospital's area raised (Dartmouth zip → HSA plus Census zip shapes, or HSA outlines built from counties)
+  - risk multiplier hexagons and wastewater site dots
+- [ ] **Methods page:** every source with its ID, dates and refresh rate; the model, baselines and results; assumptions; caveats (the 2024 gap, area ≠ hospital, correlation ≠ causation).
+- [ ] Observed, estimated and assumed labels on every number.
+
+---
+
+## Phase 5 – Thursday 8pm checkpoint, then P1
+- [ ] **Checkpoint:** can someone claim a Utah hospital and see a real forecast, toggles with measured gain, drivers, staffing dollars, the outreach list, the replay and the methods page?
+  - **If not:** cut instead of adding. Use 10 model versions instead of 256, a 2D map before 3D, and the state forecast only if hospital-level is broken.
+- [ ] **P1, only after the checkpoint passes,** in this order:
+  1. Weather, smoke and radar layers (RainViewer radar, NWS alerts, NOAA smoke plumes, air-quality haze).
+  2. Scenarios: a snowstorm next week, a flu season like 2022–23, vaccinate 10% more seniors here.
+  3. AI Monday briefing: numbers from the model, prose from AI. Pre-generate it for the demo weeks so no key ships in a public repo.
+
+---
+
+## Phase 6 – Ship (Friday morning)
+- [ ] **9:00** Freeze the numbers: final pipeline run, commit the exported JSON.
+- [ ] **9:00–10:00**
+  - Merge `boston` into `main` (resolve anything from Ben's work first).
+  - Make the repo public (decided 2026-12-03); switch on GitHub Pages; check the live site from a logged-out browser.
+- [ ] **Memo** (`docs/MEMO.md`, plus whatever format the submission asks for):
+  - what we made
+  - who it's for
+  - the data, with IDs and dates
+  - scope
+  - model vs baselines, with the numbers
+  - assumptions and limits
+- [ ] **README:** what it is, the live link, how to run the pipeline and the app, and the data sources.
+- [ ] **Loom: two minutes** (decided 2026-12-03), following the demo script in the PRD.
+- [ ] **By 11:30:** the team leader submits the memo, repo link and Loom. Don't wait until noon.
+
+---
+
+## Phase 7 – Saturday demo prep
+- [ ] Rehearse the live demo twice, timed.
+- [ ] Have a backup: the Loom and screenshots, in case the Wi-Fi or the site fails.
+- [ ] Prepare answers for likely judge questions:
+  - Why is it regional, not my hospital?
+  - How do you handle the 2024 gap?
+  - What does wastewater add, in numbers?
+  - Is this causal?
+  - Who pays for it?
+  - How would a hospital use its own data?
+- [ ] Show the toggle lift live; it's the clearest proof of "creativity with data".
+
+---
+
+## Phase 8 – After the hackathon (roadmap slide only)
+- A hospital uploads its own census to calibrate the forecast.
+- Neighbors view for transfers and shared staffing.
+- Real weekly and daily alerts by email or Slack.
+- Verified hospital login.
+- Norovirus once a free feed exists.
+- A weekly GitHub Action that reruns the pipeline automatically.

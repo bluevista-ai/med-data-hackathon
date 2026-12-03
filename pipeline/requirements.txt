@@ -1,0 +1,10 @@
+pandas
+pyarrow
+numpy
+requests
+lightgbm
+scikit-learn
+shap
+geopandas
+shapely
+holidays
