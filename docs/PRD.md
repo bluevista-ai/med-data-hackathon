@@ -2,7 +2,7 @@
 
 > Copied from BlueVista's team notes (bluevista-brain) on 2026-12-03. The vault copy is the working source; keep the two in sync when either changes.
 
-**In one line:** a national hospital command center. It forecasts hospital demand 1–3 weeks ahead (option A) and flags preventable respiratory surges and who to reach first (option B). It uses only free public data, is shown on a 3D map of every US hospital, and Utah is the demo region. See [PLAN.md](PLAN.md) for the build phases and [DATA_SOURCES.md](DATA_SOURCES.md) for every dataset.
+**In one line:** a national hospital command center. It forecasts hospital demand 1–3 weeks ahead (option A) and flags preventable respiratory surges and who to reach first (option B). It uses only free public data, is shown on a 3D map of every US hospital, and Utah and California are the polished demo states. See [PLAN.md](PLAN.md) for the build phases and [DATA_SOURCES.md](DATA_SOURCES.md) for every dataset.
 
 Drafted by Boston and Claude, 2026-12-03. Built on the agreed A + B direction (Daentra Hackathon Solution Options), the product spec (Daentra Hackathon Product and Persona) and the 8 toggle groups approved 2026-12-02 (Daentra Hackathon National Data Pass (Decisions (2026-12-02))). "Surge Watch" is a placeholder name.
 
@@ -15,7 +15,7 @@ Drafted by Boston and Claude, 2026-12-03. Built on the agreed A + B direction (D
 | Role | Question | What they get |
 |---|---|---|
 | **Staffing and capacity lead** (primary) | How many beds and nurses do I need in 1–3 weeks? | Bed forecast by unit with a range; extra RN shifts; cost of booking now vs late |
-| **Population health manager** (secondary) | Who and where do I reach this week to prevent admissions? | Preventable surge alert; outreach areas and age groups with reasons; CSV export |
+| **Population health manager** (secondary) | Which areas and groups should we focus on this week to prevent admissions? | Preventable surge alert; outreach areas and age groups with reasons; CSV export |
 | **Executive** (summary) | What will this cost or save us? | One-screen summary: expected surge, dollars at stake, preventable admissions in reach |
 
 Buyer and incentive caveats are in Daentra Hackathon Goal and Inefficiency Research (Caveat 1 Hospital incentives).
@@ -74,6 +74,13 @@ P0 = must ship Friday. P1 = ship if P0 is solid by Thursday evening. P2 = mentio
      - **Who to reach:** areas with high asthma and COPD rates (PLACES), weighted by age and the risk multiplier.
      - **Actions:** N95 masks, air purifiers, inhaler refills, stay-indoors advice, 1–2 days ahead.
      - **How it's tested:** at state level, against the CDC's daily acute respiratory illness ER share and total bed occupancy, plus past smoke events. If it shows no measurable effect, it's labeled experimental.
+
+   **How outreach works (no personal data):** the outreach list names **places and groups, never people**. Each row has an area, its counties and zip codes, an age group, the reasons (e.g. high COPD rate, low flu vaccination, long drive to care), the trigger and a priority rank. We never hold names, contact details or health records; everything is public, aggregate data. The hospital supplies the people:
+   - **Its own patients:** the population health team runs the suggested search in its own records system (e.g. "our patients 65+ with COPD in 84511 or 84512") under its own privacy rules. This is the main path. The tool tells them which search to run this week and why.
+   - **No-name outreach:** pop-up vaccine clinics, mailers to every address in the listed zip codes, senior centers, churches, tribal clinics (e.g. Indian Health Service in San Juan County), pharmacies, local radio and zip-targeted ads, and for smoke, mask and air purifier handouts through community partners.
+   - **Partners:** health plans, accountable care organizations and county health departments can act on the same list.
+
+   This is also a selling point: no patient data means no privacy exposure, no cost to set up, and it works for any hospital on day one.
 6. **Staffing and dollars.** Turns extra beds into RN shifts per unit and compares the cost of booking now vs reacting late. Every rate and ratio is an editable assumption, labeled as such.
 7. **Season replay and track record.** A slider replays a held-out season week by week, comparing what we forecast 2 weeks ahead with what actually happened, alongside the baselines.
 8. **3D map.** Shows:
@@ -171,7 +178,7 @@ For the two-minute Loom and Saturday's live demo:
 2. **Claim:** open the 3D national map → claim a Utah hospital → its service area lights up.
 3. **Replay:** scrub to a week in the 2025–26 season. The forecast says +X beds in two weeks. Wastewater, cold and snow drive it.
 4. **Proof:** toggle wastewater off and accuracy drops by Y%. The model beats "same week last year" by Z%.
-5. **Act:** the staffing view says book N shifts now and save $; the population health view lists the senior areas to reach first.
+5. **Act:** the staffing view says book N shifts now and save $; the population health view lists the senior areas to focus on first, with no patient data involved; the hospital reaches its own patients there.
 6. **Close:** it works for any of 5,435 hospitals, uses only free public data, and every number is labeled.
 
 ## Submission checklist

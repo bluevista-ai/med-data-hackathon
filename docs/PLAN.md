@@ -231,7 +231,7 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
   - Fires when the AirNow next-day forecast or smoke reaches an unhealthy level. Verify the NOAA HRRR-Smoke 48-hour forecast; use it if it works.
   - Ranked by asthma and COPD prevalence (PLACES) × age × risk multiplier.
   - Test at state level against the daily ER share for acute respiratory illness (`vjzj-u7u8`) and bed occupancy, including big past smoke events. If it shows no effect, label it experimental.
-- [ ] `outreach.json` and the CSV export format.
+- [ ] `outreach.json` and the CSV export format: one row per area and group (counties, zip codes, age group, reasons, trigger, rank). **Places and groups only, never people;** see the PRD's "How outreach works".
 - [ ] **Staffing defaults:** `staffing_defaults.json` holds nurse-to-patient ratios by unit, staff vs overtime vs agency hourly rates, and shift length. Each is an assumption with a cited source in the memo, and editable in the app.
 - [ ] **Season replay data:** for the held-out 2025–26 season, what we forecast 2 weeks ahead vs what happened, plus the baselines, every week.
 
