@@ -34,7 +34,7 @@ Buyer and incentive caveats are in Daentra Hackathon Goal and Inefficiency Resea
 ## Scope
 **In:**
 - National data and model, using every state and about 950 Health Service Areas (HSAs).
-- A polished demo region: **Utah, the whole state** (decided 2026-12-03). It has snow, winter inversions, wildfire smoke, a strong respiratory season and San Juan County's tribal-access story.
+- Polished demo states: **Utah, the whole state**, and **California** (decided 2026-12-03; California for wildfire smoke, and Justin is in San Francisco). The model trains on every state; other states show real but less polished forecasts. It has snow, winter inversions, wildfire smoke, a strong respiratory season and San Juan County's tribal-access story.
 - All 5,435 CMS hospitals can be claimed.
 - Weekly forecasts with a daily weather and air layer.
 
@@ -115,7 +115,7 @@ All free; full details and dataset IDs are in Daentra Hackathon National Data Pa
 | Discharge pressure | CMS daily nursing home staffing and census, Nursing Home Provider Info | Nursing home → county, quarterly | Bed blocking |
 | Economy | DOL weekly claims | State, weekly | Economic stress |
 | Risk multiplier | PLACES, SVI 2022, County Health Rankings, USDA | County / tract | Local scaling, outreach targeting |
-| Hospitals and zones | CMS Hospital General Info, cost reports, EDV, Dartmouth zip → HSA | Hospital / zip | Claim, share, map |
+| Hospitals and zones | CMS Hospital General Info, cost reports, EDV; CDC county-group Health Service Areas (`hsa_nci_id`); Census tracts and county shapes | Hospital / county / tract | Claim, share, map |
 
 **Data rules:**
 - Model on percentages and per-hospital rates, never raw counts, and flag May–Oct 2024, when reporting was voluntary.
@@ -130,8 +130,9 @@ All free; full details and dataset IDs are in Daentra Hackathon National Data Pa
   - HSA-level ER % for local detail.
 - **Baselines:** "same week last year" and "this week carries forward". The memo leads with how much we beat these.
 - **Model:** gradient-boosted trees (LightGBM), one per horizon, with quantile outputs for the range. Per-feature contributions (SHAP) are summed by group for "what's driving it".
-- **Toggles:** one model per combination of the 8 groups, 256 in all, each with its held-out score saved. Small tabular data, so training should take minutes. If time runs short, fall back to all groups, all-but-one (8) and baseline only (10 models).
-- **Validation:** rolling-origin backtest. Hold out the 2023–24 and 2025–26 seasons. The replay shows the 2025–26 season.
+- **Toggles:** one model per combination of the 8 groups, 256 in all, each with its held-out score saved. Toggle versions predict one target (respiratory admissions per 100k) with the best-guess forecast only; the range and other targets come from the full model. Small tabular data, so training should take minutes. If time runs short, fall back to all groups, all-but-one (8) and baseline only (10 models).
+- **Training window:** from Oct 2022, when ER and wastewater data begin. 2020–22 is dropped as a COVID anomaly.
+- **Validation:** rolling-origin backtest with each signal delayed by its publication lag, retrained monthly. Future weather = the forecast as issued on that date, never the actual weather. Test seasons: 2024–25 (main) and 2025–26 (second test and replay).
 - **Local downscaling:**
   - **To an area:** state forecast × the HSA's relative ER trend × its risk multiplier.
   - **To a hospital:** the area forecast × the hospital's share of the area's beds, with the ER volume band used to turn ER % into rough visits.
@@ -199,6 +200,14 @@ Boston decided:
 - **Team:** everyone owns everything; no split by area.
 - **Repo:** make it public Friday morning.
 - **Loom:** two minutes, matching the participant brief.
+- **Plan review:**
+  - Train on every state; polish Utah and California.
+  - Map by county-group areas with a tract risk layer; zip codes only in the export.
+  - Train from Oct 2022.
+  - Test on 2024–25 and 2025–26.
+  - Delay signals by their publication lag; use weather forecasts as issued.
+  - Retrain monthly.
+  - Toggles scored on one target, best guess only.
 
 ## Open questions
 - Who registers as team leader and submits.

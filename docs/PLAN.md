@@ -2,7 +2,21 @@
 
 How we get from an empty repo to a submitted product by **Fri 2026-12-04 at noon**, then the live demo **Sat 2026-12-05 at 9am**. What we build and why is in [PRD.md](PRD.md); every dataset is in [DATA_SOURCES.md](DATA_SOURCES.md).
 
-Written 2026-12-03. Phase 1 is broken into individual steps; later phases list exactly what has to be done and how we know it's finished. Times are targets, not promises. The **Thursday 8pm checkpoint** decides what gets cut.
+Written 2026-12-03; updated the same day after Boston's review (see Decisions from the plan review below). Phase 1 is broken into individual steps; later phases list exactly what has to be done and how we know it's finished. Times are targets, not promises. The **Thursday 8pm checkpoint** decides what gets cut.
+
+## Decisions from the plan review (2026-12-03)
+- **National model, two polished states.** Train on every state. Polish **Utah** and **California** (wildfire smoke; Justin is in San Francisco). Other states show real forecasts with less polish. No dummy data anywhere.
+- **Areas:** forecasts use the CDC ER data's ~950 county-group Health Service Areas (`hsa_nci_id`), the finest level the data supports. The map shows counties grouped into those areas. When zoomed in, a Census tract layer shows the risk multiplier (PLACES has ~79,000 tracts, and tracts sit neatly inside counties). Zip codes appear only in the outreach CSV export. Dartmouth's zip-based service areas are dropped.
+- **Training window:** start at **Oct 2022**, when ER and wastewater data begin. 2020–22 is dropped as a COVID anomaly.
+- **Test seasons:** **2024–25** is the main held-out test. **2025–26** is a second test and the replay season.
+- **Fair backtest:**
+  - Every signal is delayed by its normal publication lag, so each pretend forecast date sees only what had been posted.
+  - Past weather is used freely.
+  - Future weather comes from **the forecast as it was issued on that date** (Open-Meteo's historical forecast archive; to verify). "Perfect weather" is allowed only in scenario mode, labeled.
+- **Retraining:** once a month through the test seasons.
+- **Toggles:**
+  - The 256 toggle versions are scored on **one target, using only the best-guess (middle) forecast**.
+  - The low/high range and the other targets are built only for the full model.
 
 ## Ground rules
 - **Branches:**
@@ -64,7 +78,9 @@ Written 2026-12-03. Phase 1 is broken into individual steps; later phases list e
 - Constants:
   - Utah's state FIPS is `49`.
   - Forecast horizons are 1, 2 and 3 weeks.
-  - Held-out seasons are 2023–24 and 2025–26.
+  - Training starts 2022-10-01.
+  - Test seasons: 2024–25 (main) and 2025–26 (second test and replay).
+  - Publication lags per source (hospital data ~1 week, wastewater ~1 week, ER data ~1 week; set from each dataset's release dates).
   - A season runs from week 40 to week 20 of the next year.
   - The reporting-gap window is 2024-05-01 to 2024-10-31.
 
@@ -84,12 +100,13 @@ Written 2026-12-03. Phase 1 is broken into individual steps; later phases list e
   - hospitals reporting
   - a `reporting_gap` flag
 - Per 100,000 people: use state population summed from the SVI county file (`E_TOTPOP`), so we don't need a Census API key.
+- Keep 2020–22 in the file for reference, but the model uses weeks from 2022-10-01 on.
 - Save to `data/processed/targets_state_week.parquet`.
 - **Sanity check:** Utah, week ending 2026-11-21, should show about 6,170 inpatient beds and 4,210 occupied, 850 ICU beds occupied, 133 new flu admissions and 28 COVID. These figures were checked by hand on 2026-12-02. Fail loudly if they're far off.
 
 **5. Local ER data** – `pipeline/local.py`
 - Download NSSP `rdmq-nq56`. Build an area-week table (Health Service Area × week) with ER % for COVID, flu and RSV. Use the pathogen columns, not "combined".
-- Save the county → area mapping the dataset carries.
+- Save the county → area mapping the dataset carries (`hsa_nci_id`, `hsa_counties`, `fips`). It defines every area in the product.
 - Save to `data/processed/er_hsa_week.parquet`.
 - Check: Utah has about 11 areas, and San Juan County is its own area.
 
@@ -105,7 +122,8 @@ Written 2026-12-03. Phase 1 is broken into individual steps; later phases list e
   - **Same week last year:** the value 52 weeks before the target week.
   - **Carry forward:** the latest observed value.
 - **Rolling-origin backtest:**
-  - For each week in the held-out seasons, forecast 1, 2 and 3 weeks ahead using only data up to that week.
+  - For each week in the test seasons, forecast 1, 2 and 3 weeks ahead using only data **published** by that week (apply each source's publication lag).
+  - Models are retrained once a month as the test moves forward.
   - Score it with mean absolute error (MAE) and mean absolute percentage error (MAPE).
   - Weeks flagged as the reporting gap are scored separately, not mixed in.
 - This harness is reused for every model in Phase 2, so the comparison is always the same test.
@@ -136,7 +154,7 @@ Written 2026-12-03. Phase 1 is broken into individual steps; later phases list e
   - `react-map-gl` with `maplibre-gl`, using a free basemap style (e.g. CARTO Positron or Dark Matter, which need no key)
 
 **11. Map**
-- Opens on the US, with a button to fly to Utah.
+- Opens on the US, with buttons to fly to Utah and California.
 - Hospitals from `hospitals.json` drawn as 3D columns. Height is a placeholder (constant or bed count) until forecasts exist.
 - A 2D/3D toggle.
 
@@ -173,7 +191,8 @@ Written 2026-12-03. Phase 1 is broken into individual steps; later phases list e
   - measles wastewater (`akvg-8vrb`)
   - the NSSP ER trend
 - [ ] **Weather:**
-  - From NCEI daily summaries (no token) for stations in each state, aggregated by week: snowfall, snow depth, minimum and maximum temperature.
+  - **Past weather:** NCEI daily summaries (no token) for stations in each state, aggregated by week: snowfall, snow depth, minimum and maximum temperature.
+  - **Weather ahead:** the forecast as it was issued on each forecast date (Open-Meteo historical forecast archive; verify that it exists and goes back to 2022). Never the actual future weather.
   - Cold-snap and heat flags, and days of snow per week.
 - [ ] **Air:** EPA AQS daily AQI by county → weekly mean and count of unhealthy days; NOAA HMS smoke days per county → weekly.
 - [ ] **Protection:** flu vaccination by state and age (`vh55-3he6`), the share vaccinated so far this season for 65+ and 6 months–4 years.
@@ -185,10 +204,12 @@ Written 2026-12-03. Phase 1 is broken into individual steps; later phases list e
 - [ ] LightGBM, one model per horizon (1, 2, 3 weeks), trained on all states.
   - Targets: inpatient occupancy %, ICU %, respiratory admissions per 100k (with age bands for B).
   - Quantile versions give the 10th and 90th percentile range.
-- [ ] Same rolling-origin test as the baselines (Phase 1, step 7); report the % improvement over the better baseline.
+- [ ] Same rolling-origin test as the baselines (Phase 1, step 7): publication lags applied, retrained monthly, tested on 2024–25 and 2025–26. Report the % improvement over the better baseline for each season.
 - [ ] **What's driving it:** SHAP contributions summed by factor group for each forecast → `drivers.json`.
 - [ ] **Toggle versions:**
   - Train one model for every combination of the 8 groups (256), and save each version's held-out score and forecasts → `scores.json`.
+  - Toggle versions predict **one target with the best-guess forecast only**: respiratory admissions per 100k, the target the signals mainly move. The low/high range and the other targets (bed and ICU occupancy) come only from the full model.
+  - Run them in parallel on all laptop cores and time the first run. Expect minutes to about an hour.
   - If that takes too long, fall back to all groups, all-but-one (8) and baseline only: 10 versions.
   - Season and calendar always stays on as the floor.
 - [ ] Groups with no measurable gain (likely snow or economy) are marked **experimental** in `scores.json`.
@@ -232,10 +253,12 @@ Built alongside Phases 1–3, against the data contract.
 - [ ] **Season replay:** a slider over 2025–26 that drives the map columns and the forecast vs actual chart.
 - [ ] **3D map:**
   - column height = forecast load, color = surge level
-  - the claimed hospital's area raised (Dartmouth zip → HSA plus Census zip shapes, or HSA outlines built from counties)
+  - the claimed hospital's area raised, built from its counties (`hsa_nci_id`)
+  - zoomed in: Census tracts colored by the risk multiplier
   - risk multiplier hexagons and wastewater site dots
 - [ ] **Methods page:** every source with its ID, dates and refresh rate; the model, baselines and results; assumptions; caveats (the 2024 gap, area ≠ hospital, correlation ≠ causation).
 - [ ] Observed, estimated and assumed labels on every number.
+- [ ] **Polish Utah and California:** check their areas, hospitals, outreach lists and replay by hand. They're the demo states.
 
 ---
 
