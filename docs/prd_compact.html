@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Surge Watch – PRD</title>
+<style>
+  @page { size: Letter; margin: 0.6in 0.65in; }
+  body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 10pt; line-height: 1.4; color: #1d2433; }
+  h1 { font-size: 19pt; margin: 0 0 2px; color: #0f3d73; }
+  .sub { color: #5b6577; margin-bottom: 10px; }
+  .lead { font-size: 10.5pt; background: #eef4fb; border-left: 3px solid #2f7bd6; padding: 7px 10px; margin: 8px 0 4px; }
+  h2 { font-size: 11.5pt; color: #0f3d73; border-bottom: 1px solid #d9e1ec; padding-bottom: 2px; margin: 14px 0 5px; }
+  ul, ol { margin: 3px 0 3px 0; padding-left: 17px; } li { margin: 2px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 4px 0; font-size: 9.3pt; }
+  th, td { text-align: left; padding: 3px 6px; border-bottom: 1px solid #e3e8ef; vertical-align: top; }
+  th { background: #f3f6fa; color: #3b4558; font-weight: 600; }
+  .two { display: flex; gap: 18px; } .two > div { flex: 1; }
+  .muted { color: #5b6577; } .small { font-size: 8.8pt; }
+  .tag { font-size: 8pt; background: #fff3d6; color: #8a5a00; padding: 0 5px; border-radius: 3px; }
+  .avoid { break-inside: avoid; }
+</style>
+</head>
+<body>
+<h1>Surge Watch</h1>
+<div class="sub">Product requirements · Daentra Healthcare Hackathon · BlueVista · updated Dec 3, 2026 · "Surge Watch" is a placeholder name</div>
+
+<div class="lead"><b>In one line:</b> a free, national early-warning tool that tells any US hospital how busy it will be 1–3 weeks from now,
+what that means for nurse staffing and cost, and which nearby communities to reach first to prevent avoidable admissions. It uses only free public data.</div>
+
+<h2>Where we are</h2>
+<p>The core product works end to end (built on the <code>boston</code> branch of <code>bluevista-ai/med-data-hackathon</code>). Next is polish, then submission Friday at noon and demos Saturday at 9am.</p>
+<table>
+  <tr><th>How much better than a simple guess*</th><th>2024–25 flu season</th><th>2025–26 flu season</th></tr>
+  <tr><td>All states</td><td>16–30% less error</td><td>38–42% less error</td></tr>
+  <tr><td>Utah</td><td>32–35% less error</td><td>30–33% less error</td></tr>
+  <tr><td>California</td><td>19–37% less error</td><td>42–51% less error</td></tr>
+</table>
+<div class="small muted">*Weekly respiratory hospital admissions, forecast 1–3 weeks ahead, on seasons the model never trained on, using only data available at the time. "Simple guess" = the better of "same as this week" and "same week last year."</div>
+<ul>
+  <li><b>What helps most:</b> wastewater and ER virus data, the "unexpected data" story. Weather helps a little.</li>
+  <li><b>What didn't help:</b> vaccination rates and nursing home staffing. They're switched off by default and marked experimental.</li>
+</ul>
+
+<div class="two">
+<div>
+<h2>The problem</h2>
+<ul>
+  <li>Hospitals find out about surges when the ER fills up, then pay overtime and agency nurses, board patients in the ER and cancel surgeries.</li>
+  <li>Many of those admissions are preventable (flu and RSV in seniors and young kids, flare-ups on bad-air days), but outreach isn't aimed at the next surge.</li>
+  <li>Public data (wastewater, ER trends, weather) shows surges coming weeks early. Nobody puts it in front of a specific hospital.</li>
+</ul>
+</div>
+<div>
+<h2>Who it's for</h2>
+<table>
+  <tr><th>User</th><th>Gets</th></tr>
+  <tr><td><b>Staffing lead</b> (main)</td><td>Beds needed in 1–3 weeks, extra nurse shifts, cost of planning now vs late</td></tr>
+  <tr><td><b>Population health</b></td><td>Where and who to focus outreach on this week</td></tr>
+  <tr><td><b>Executive</b></td><td>One-screen summary: surge, dollars, preventable admissions</td></tr>
+</table>
+</div>
+</div>
+
+<h2>What it does</h2>
+<ol>
+  <li><b>Claim your hospital:</b> search any of 5,435 US hospitals; everything then speaks to that hospital. No login.</li>
+  <li><b>Forecast:</b> respiratory admissions and bed occupancy 1–3 weeks out, with a likely range.</li>
+  <li><b>Factor switches:</b> turn data groups (viruses, weather, air, economy, community…) on and off and see the forecast and its measured accuracy change.</li>
+  <li><b>What's driving it:</b> how much each data group pushes the forecast up or down.</li>
+  <li><b>Track record:</b> past forecasts against what actually happened.</li>
+  <li><b>Staffing and dollars:</b> extra beds → nurse shifts → cost of booking now vs covering late. Assumptions are editable.</li>
+  <li><b>Outreach list:</b> counties and zip codes to focus on, with reasons, downloadable. Two triggers: virus surges (weekly) and bad air or smoke (daily).</li>
+  <li><b>3D map</b> of every hospital, colored and sized by its forecast.</li>
+</ol>
+<p class="small"><b>No personal data:</b> the outreach list names <i>places and groups</i>, never people. The hospital reaches its own patients through its own records (e.g. "patients 65+ in these zip codes"), or uses no-name outreach: pop-up clinics, mailers, senior centers, tribal clinics, pharmacies. No privacy exposure, nothing to set up.</p>
+
+<div class="two avoid">
+<div>
+<h2>Data (all free, no keys)</h2>
+<ul class="small">
+  <li><b>Hospital load:</b> CDC weekly hospital data, every state</li>
+  <li><b>Viruses:</b> CDC wastewater (~1,770 sites), measles, ER visits by area</li>
+  <li><b>Weather and air:</b> Open-Meteo, EPA air quality, AirNow forecasts</li>
+  <li><b>Other:</b> flu vaccination, nursing home staffing, unemployment claims</li>
+  <li><b>Community risk:</b> CDC PLACES and SVI (chronic disease, age, poverty, access)</li>
+  <li><b>Hospitals:</b> CMS hospital list, bed counts, ER volume</li>
+</ul>
+</div>
+<div>
+<h2>How the model works</h2>
+<ul class="small">
+  <li>One national model (gradient-boosted trees) trained on all states since Oct 2022.</li>
+  <li>Tested fairly: retrained monthly, only data published by each forecast date.</li>
+  <li>Local numbers (area, hospital) are scaled from the state forecast and labeled "estimated."</li>
+  <li>Staffing costs use cited averages ($45/hr staff, $67.50 overtime, $90.54 agency) that users can change.</li>
+</ul>
+</div>
+</div>
+
+<div class="avoid">
+<h2>Plan to Friday</h2>
+<table>
+  <tr><th>When</th><th>What</th></tr>
+  <tr><td>Done</td><td>Data, model, toggles, area and hospital numbers, outreach, staffing, all three role views</td></tr>
+  <tr><td>Thu evening</td><td>Polish: season replay slider, area outlines on the map, methods page, a smoke example for the demo</td></tr>
+  <tr><td>Fri 9–11:30am</td><td>Freeze numbers, merge to main, make repo public, publish the site, memo, 2-minute Loom, submit</td></tr>
+  <tr><td>Sat 9am</td><td>Live demo</td></tr>
+</table>
+<p class="small muted">Everyone owns everything: say what you're taking in the team chat, keep pull requests small.</p>
+</div>
+
+<div class="two avoid">
+<div>
+<h2>Demo in two minutes</h2>
+<ol class="small">
+  <li>"Hospitals learn about surges when the ER fills. Public data sees them two weeks early."</li>
+  <li>Claim a Utah hospital on the 3D map.</li>
+  <li>Show the forecast, its range and what's driving it.</li>
+  <li>Switch wastewater off: accuracy drops. Show the track record.</li>
+  <li>Staffing: shifts and dollars saved. Outreach: where to focus.</li>
+  <li>Any of 5,435 hospitals, free data, every number labeled.</li>
+</ol>
+</div>
+<div>
+<h2>Risks and open questions</h2>
+<ul class="small">
+  <li>Area and hospital numbers are estimates: no public data to check them against. We say so on screen.</li>
+  <li>The smoke trigger doesn't fire today; we need a past smoke day to demo it. <span class="tag">open</span></li>
+  <li>The live Utah forecast shows a big early flu rise (~+80% in 2 weeks): sanity-check before the demo. <span class="tag">open</span></li>
+  <li>Product name is a placeholder. <span class="tag">open</span></li>
+</ul>
+</div>
+</div>
+</body>
+</html>
