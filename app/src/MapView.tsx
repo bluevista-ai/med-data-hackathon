@@ -63,8 +63,10 @@ export default function MapView(p: Props) {
     id: 'hospitals',
     data,
     diskResolution: 12,
-    radius: 2500,
+    // Keep columns a similar size on screen at every zoom level.
+    radius: Math.min(20000, Math.max(250, 2500 * 2 ** (6 - p.viewState.zoom))),
     extruded: true,
+    elevationScale: Math.min(4, Math.max(0.05, 2 ** (6 - p.viewState.zoom))),
     pickable: true,
     getPosition: (h) => [h.lon as number, h.lat as number],
     getElevation: (h) => (byState[h.state]?.value ?? 0) * scale,

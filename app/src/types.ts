@@ -13,6 +13,9 @@ export interface Hospital {
   lat: number | null
   lon: number | null
   coord_quality: 'geocoded' | 'zip_center' | 'missing'
+  county_fips: string | null
+  hsa_id: string | null
+  hsa_name: string | null
   type: string
   ownership: string
   er: boolean

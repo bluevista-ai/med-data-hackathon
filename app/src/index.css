@@ -46,3 +46,12 @@ button:hover, button.active { border-color: var(--accent); color: var(--accent);
 .chart .gap { fill: rgba(139,151,176,.15); }
 .note, .baseline, .placeholder { margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-size: 12px; color: var(--muted); }
 .baseline b { color: var(--text); }
+.picker { position: relative; width: 300px; }
+.picker input { width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 13px; }
+.picker input:focus { outline: none; border-color: var(--accent); }
+.results { position: absolute; top: 36px; left: 0; right: 0; z-index: 10; list-style: none; margin: 0; padding: 4px; background: var(--panel);
+  border: 1px solid var(--line); border-radius: 8px; max-height: 360px; overflow-y: auto; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.results li { padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+.results li.active, .results li:hover { background: var(--line); }
+button.link { background: none; border: none; color: var(--muted); padding: 0 4px; font-size: 15px; }
+.profile { margin: 4px 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg); line-height: 1.5; }

@@ -191,7 +191,20 @@ Done: steps 1, 2, 3, 4, 7, 8, 10, 11, 13.
 - **Hospitals are placed at their zip code's center for now** (136 of 5,435 have no match; mostly PO-box zips). Phase 1b geocodes them.
 - **Baselines:** carry forward wins at 1 week ahead almost everywhere. Same week last year catches up by week 3 in the big 2024–25 season and for California bed occupancy. See `reports/baselines.md`.
 
-Left for 1b: steps 5, 6, 9, 12, 14.
+### Phase 1b status (2026-12-03)
+Done: steps 5, 6, 9, 12, 14. **Phase 1 is complete.**
+- **Local ER data:** 949 areas from 3,141 counties, Oct 2022 to Nov 2026. Utah has 10 areas (San Juan County is its own). About 29% of area-weeks have no ER value. `county_hsa.parquet` is the county → area lookup used everywhere.
+- **Geocoding:** the Census batch geocoder matched 4,646 of 5,435 hospitals (85%) to a street address in about 25 seconds. 753 fall back to their zip code's center; 36 have no position (not on the map, but still searchable).
+- **Area links:** every hospital is linked to its CDC area by the geocoder's county code, else by county name. 77 aren't linked: 59 in Puerto Rico and 6 in other territories, which CDC ER data doesn't cover, plus 12 stragglers.
+- **Runner:** `python -m pipeline.run_all` runs the whole pipeline in seconds once downloads are cached.
+- **App:**
+  - Hospital search by name, city, county, state or CMS ID.
+  - The claimed hospital and role are saved in the address (`?h=<CMS ID>&role=...`), so links can be shared.
+  - A profile card shows the hospital type, ER, star rating and area.
+  - Column width and height scale with zoom.
+- **Deploy:** `.github/workflows/pages.yml` builds `app/` and publishes it on pushes to `main`. It needs Pages switched on (Settings → Pages → Source: GitHub Actions) when the repo goes public.
+- **Known issue (Phase 4 polish):** opening a shared link jumps to the hospital, but the basemap can stay blank until the map is moved.
+
 
 ### Phase 1 is done when
 - [ ] `python -m pipeline.run_all` downloads and builds the targets, area ER data and the hospital list, and passes the Utah sanity check.

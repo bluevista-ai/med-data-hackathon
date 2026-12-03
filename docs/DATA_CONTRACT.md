@@ -13,7 +13,7 @@ Status column: **real** = built from real data now; **starter** = real shape, pl
 
 | File | Status (Phase 1a) | Written by |
 |---|---|---|
-| `hospitals.json` | real (zip-center coordinates) | `pipeline/export.py` → Phase 1b geocoding |
+| `hospitals.json` | real (geocoded, linked to areas) | `pipeline/geocode.py` + `export.py` |
 | `forecast_state.json` | real actuals, starter forecast (carry-forward) | `export.py` → Phase 2 model |
 | `scores.json` | real groups and baselines, empty combination scores | `export.py` → Phase 2 |
 | `drivers.json` | empty | Phase 2 |
@@ -33,7 +33,10 @@ Status column: **real** = built from real data now; **starter** = real shape, pl
       "name": "Intermountain Health Utah Valley Hospital",
       "city": "Provo", "state": "UT", "county": "Utah", "zip": "84604",
       "lat": 40.31866, "lon": -111.57695,
-      "coord_quality": "zip_center",  // "geocoded" | "zip_center" | "missing"
+      "coord_quality": "geocoded",    // "geocoded" | "zip_center" | "missing"
+      "county_fips": "49049",
+      "hsa_id": "703",                // CDC NSSP Health Service Area (hsa_nci_id), or null
+      "hsa_name": "Utah (Provo), UT - Sanpete, UT",
       "type": "Acute Care Hospitals",
       "ownership": "Voluntary non-profit - Private",
       "er": true,
@@ -42,7 +45,7 @@ Status column: **real** = built from real data now; **starter** = real shape, pl
   ]
 }
 ```
-Later phases add `hsa_id`, `beds`, `ed_volume_band` and `share_of_area_beds`.
+Later phases add `beds`, `ed_volume_band` and `share_of_area_beds`.
 
 ## forecast_state.json
 ```json

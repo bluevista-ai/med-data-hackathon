@@ -1,6 +1,6 @@
 # Baseline scores
 
-Generated 2026-12-03T18:24:06+00:00 by `python -m pipeline.evaluate`.
+Generated 2026-12-03T18:33:20+00:00 by `python -m pipeline.evaluate`.
 
 Mean absolute error (lower is better) of the two simple baselines on the held-out seasons. Forecasts are issued at the end of a week using only data published by then (hospital data lags 1 week), so "1 week ahead" is 2 weeks past the newest data. Weeks in the 2024 reporting gap are excluded here. Every model is scored on this same test.
 

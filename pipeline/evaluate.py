@@ -144,7 +144,7 @@ def main() -> pd.DataFrame:
     for t in config.TARGETS:
         md += [f"## {names[t]}\n", _md_table(scores, t), ""]
     (config.REPORTS / "baselines.md").write_text("\n".join(md))
-    print((config.REPORTS / "baselines.md").read_text())
+    print(f"baselines: {len(preds):,} predictions scored -> reports/baselines.md")
     return scores
 
 

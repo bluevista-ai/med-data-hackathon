@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import MapView, { VIEWS, type ViewState } from './MapView'
 import ForecastChart from './ForecastChart'
+import HospitalPicker from './HospitalPicker'
 import { useJson } from './data'
 import type { ForecastFile, Hospital, Role, ScoresFile, TargetId } from './types'
 
@@ -15,13 +16,40 @@ export default function App() {
   const forecast = useJson<ForecastFile>('forecast_state.json')
   const scores = useJson<ScoresFile>('scores.json')
 
+  // The claimed hospital and role live in the page address, so links are shareable.
+  const params = new URLSearchParams(window.location.search)
   const [selected, setSelected] = useState<Hospital | null>(null)
-  const [role, setRole] = useState<Role>('staffing')
+  const [role, setRole] = useState<Role>((params.get('role') as Role) in ROLES ? (params.get('role') as Role) : 'staffing')
   const [target, setTarget] = useState<TargetId>('resp_adm_per100k')
   const [horizon, setHorizon] = useState(2)
   const [is3d, setIs3d] = useState(true)
   const [toggles, setToggles] = useState<Record<string, boolean>>({})
   const [view, setView] = useState<ViewState>({ ...VIEWS.US, pitch: 45, bearing: 0 })
+
+  const claim = (h: Hospital, animate = true) => {
+    setSelected(h)
+    if (h.lat !== null && h.lon !== null)
+      setView({ longitude: h.lon, latitude: h.lat, zoom: 8.5, pitch: is3d ? 50 : 0, bearing: 0,
+        transitionDuration: animate ? 1200 : 0 })
+  }
+
+  // Restore a claimed hospital from the address once the list has loaded.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get('h')
+    const h = id && hospitals.data?.hospitals.find((x) => x.id === id)
+    if (h) claim(h, false) // jump, don't animate, on page load
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hospitals.data])
+
+  // Write the address only after the hospital list has loaded; otherwise the
+  // first render would wipe ?h= before it can be restored above.
+  useEffect(() => {
+    if (!hospitals.data) return
+    const q = new URLSearchParams()
+    if (selected) q.set('h', selected.id)
+    q.set('role', role)
+    window.history.replaceState(null, '', `?${q.toString()}`)
+  }, [selected, role, hospitals.data])
 
   const fly = (key: keyof typeof VIEWS) =>
     setView({ ...VIEWS[key], pitch: is3d ? 45 : 0, bearing: 0, transitionDuration: 1200 })
@@ -44,13 +72,15 @@ export default function App() {
     <div className="shell">
       <header className="topbar">
         <div className="brand">Surge Watch</div>
+        <HospitalPicker hospitals={hospitals.data?.hospitals ?? []} onPick={(h) => claim(h)} />
         <div className="claimed">
           {selected ? (
             <>
               <b>{selected.name}</b> <span className="muted">{selected.city}, {selected.state}</span>
+              <button className="link" onClick={() => setSelected(null)} title="Unclaim">×</button>
             </>
           ) : (
-            <span className="muted">Click a hospital on the map to claim it</span>
+            <span className="muted">Search or click a hospital to claim it</span>
           )}
         </div>
         <label>
@@ -100,11 +130,7 @@ export default function App() {
           target={target}
           horizon={horizon}
           selectedId={selected?.id ?? null}
-          onSelect={(h) => {
-            setSelected(h)
-            setView({ longitude: h.lon as number, latitude: h.lat as number, zoom: 8.5,
-              pitch: is3d ? 50 : 0, bearing: 0, transitionDuration: 1200 })
-          }}
+          onSelect={(h) => claim(h)}
           viewState={view}
           onViewState={setView}
         />
@@ -128,6 +154,20 @@ export default function App() {
 
       <aside className="panel right">
         <h2>{stateCode} forecast <span className="tag">{ROLES[role]}</span></h2>
+        {selected && (
+          <div className="profile small">
+            <div><b>{selected.name}</b></div>
+            <div className="muted">
+              {selected.type} · {selected.er ? 'Emergency department' : 'No ER'}
+              {selected.rating !== null && <> · {selected.rating}★ CMS rating</>}
+            </div>
+            <div className="muted">Area: {selected.hsa_name ?? 'not covered by CDC ER data'}</div>
+            <div className="muted">
+              Showing the {stateCode} state forecast for now; area and hospital forecasts arrive in Phase 3.
+              {selected.coord_quality === 'zip_center' && ' Map position is the zip code center.'}
+            </div>
+          </div>
+        )}
         <div className="tabs">
           {forecast.data && (Object.keys(forecast.data.targets) as TargetId[]).map((t) => (
             <button key={t} className={t === target ? 'active' : ''} onClick={() => setTarget(t)}>

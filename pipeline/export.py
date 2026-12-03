@@ -1,8 +1,8 @@
 """Write the JSON files the app reads (see docs/DATA_CONTRACT.md).
 
 Phase 1a writes *starter* versions built from real data where we have it:
-- hospitals.json: every CMS hospital, placed at its zip code's center for now
-  (Phase 1b replaces these with geocoded street addresses)
+- hospitals.json: every CMS hospital, geocoded by street address (zip-code
+  center as the fallback) and linked to its NSSP Health Service Area
 - forecast_state.json: real actuals; the forecast is the carry-forward baseline
   until the Phase 2 model exists
 - scores.json: the 8 factor groups, all 256 combinations (scores filled in
@@ -76,10 +76,57 @@ def _zip_centroids() -> pd.DataFrame:
     return df
 
 
+STATE_NAMES = {
+    "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California",
+    "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware", "DC": "District of Columbia",
+    "FL": "Florida", "GA": "Georgia", "HI": "Hawaii", "ID": "Idaho", "IL": "Illinois",
+    "IN": "Indiana", "IA": "Iowa", "KS": "Kansas", "KY": "Kentucky", "LA": "Louisiana",
+    "ME": "Maine", "MD": "Maryland", "MA": "Massachusetts", "MI": "Michigan", "MN": "Minnesota",
+    "MS": "Mississippi", "MO": "Missouri", "MT": "Montana", "NE": "Nebraska", "NV": "Nevada",
+    "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico", "NY": "New York",
+    "NC": "North Carolina", "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon",
+    "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina", "SD": "South Dakota",
+    "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VT": "Vermont", "VA": "Virginia",
+    "WA": "Washington", "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming",
+}
+
+
+def _norm_county(s: pd.Series) -> pd.Series:
+    return (s.fillna("").str.lower()
+            .str.replace(r"\b(county|parish|borough|census area|municipality|city and borough)\b", "", regex=True)
+            .str.replace(r"^st\.? ", "saint ", regex=True)
+            .str.replace(r"[^a-z]", "", regex=True))
+
+
 def hospitals() -> list[dict]:
     h = fetch.cms_provider(config.CMS_DATASETS["hospital_general_info"], name="cms_hospitals")
     h["zip"] = h["zip_code"].astype(str).str[:5].str.zfill(5)
-    h = h.merge(_zip_centroids(), on="zip", how="left")
+
+    # 1. Street-address geocodes (Census batch geocoder), else 2. zip code center.
+    geo = pd.read_parquet(config.RAW / "hospital_geocodes.parquet")
+    geo = geo[geo.match == "Match"].rename(columns={"id": "facility_id"})
+    h = h.merge(geo[["facility_id", "lat", "lon", "county_geoid"]], on="facility_id", how="left")
+    z = _zip_centroids().rename(columns={"lat": "zlat", "lon": "zlon"})
+    h = h.merge(z, on="zip", how="left")
+    h["coord_quality"] = "geocoded"
+    no_geo = h["lat"].isna()
+    h.loc[no_geo, "lat"] = h.loc[no_geo, "zlat"]
+    h.loc[no_geo, "lon"] = h.loc[no_geo, "zlon"]
+    h.loc[no_geo, "coord_quality"] = "zip_center"
+    h.loc[h["lat"].isna(), "coord_quality"] = "missing"
+
+    # Link to the NSSP area: county code from the geocoder, else county name + state.
+    ch = pd.read_parquet(config.PROCESSED / "county_hsa.parquet")
+    ch["key"] = ch["state_name"] + "|" + _norm_county(ch["county"])
+    by_fips = ch.set_index("fips")
+    by_name = ch.drop_duplicates("key").set_index("key")
+    h["key"] = h["state"].map(STATE_NAMES).fillna("") + "|" + _norm_county(h["countyparish"])
+    h["county_fips"] = h["county_geoid"].where(h["county_geoid"].isin(by_fips.index))
+    miss = h["county_fips"].isna() & h["key"].isin(by_name.index)
+    h.loc[miss, "county_fips"] = h.loc[miss, "key"].map(by_name["fips"])
+    h["hsa_id"] = h["county_fips"].map(by_fips["hsa_nci_id"])
+    h["hsa_name"] = h["county_fips"].map(by_fips["hsa_name"])
+
     out = []
     for r in h.itertuples():
         out.append({
@@ -91,14 +138,19 @@ def hospitals() -> list[dict]:
             "zip": r.zip,
             "lat": None if pd.isna(r.lat) else round(float(r.lat), 5),
             "lon": None if pd.isna(r.lon) else round(float(r.lon), 5),
-            "coord_quality": "zip_center" if not pd.isna(r.lat) else "missing",
+            "coord_quality": r.coord_quality,
+            "county_fips": None if pd.isna(r.county_fips) else r.county_fips,
+            "hsa_id": None if pd.isna(r.hsa_id) else r.hsa_id,
+            "hsa_name": None if pd.isna(r.hsa_name) else r.hsa_name,
             "type": r.hospital_type,
             "ownership": r.hospital_ownership,
             "er": r.emergency_services == "Yes",
             "rating": None if r.hospital_overall_rating in ("", "Not Available") else int(r.hospital_overall_rating),
         })
-    missing = sum(x["lat"] is None for x in out)
-    print(f"  hospitals: {len(out):,} ({missing} without coordinates)")
+    q = pd.Series([x["coord_quality"] for x in out]).value_counts().to_dict()
+    no_area = sum(x["hsa_id"] is None for x in out)
+    print(f"  hospitals: {len(out):,} {q}; {no_area} not linked to an area "
+          f"(mostly territories and hospitals NSSP doesn't cover)")
     return out
 
 
