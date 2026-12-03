@@ -1,3 +1,4 @@
+- [MEMO.md](MEMO.md) – the submission memo ([PDF](Surge_Watch_Memo.pdf), built from `memo.html`)
 # docs
 
 - [Surge_Watch_PRD.pdf](Surge_Watch_PRD.pdf) – two-page summary of the PRD for the team (source: `prd_compact.html`)
