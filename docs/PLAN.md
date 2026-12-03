@@ -14,6 +14,11 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
   - Past weather is used freely.
   - Future weather comes from **the forecast as it was issued on that date** (Open-Meteo's historical forecast archive; to verify). "Perfect weather" is allowed only in scenario mode, labeled.
 - **Retraining:** once a month through the test seasons.
+- **Data sources simplified (items 6–8):**
+  - Hospitals get map coordinates from the free Census Bureau geocoder, with zip-code centers as the fallback.
+  - Past weather comes from Open-Meteo for every state; NOAA stations only double-check Utah snow.
+  - The school calendar and TSA travel are dropped as low value.
+- **Phase 1 is split** into 1a (the critical path, by 2pm) and 1b (afternoon).
 - **Toggles:**
   - The 256 toggle versions are scored on **one target, using only the best-guess (middle) forecast**.
   - The low/high range and the other targets are built only for the full model.
@@ -34,7 +39,8 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
 | Phase | What | When (target) | Done when |
 |---|---|---|---|
 | 0 | Setup and team admin | Thu morning, ~1 hour | Repo skeleton, issues, Prelint, submitter named |
-| **1** | **Foundation: core data, baselines, app shell** | **Thu by ~2pm** | **Baseline scores for Utah and all states; app shows Utah hospitals on a map** |
+| **1a** | **Critical path: hospital data, baselines, data spec, map shell** | **Thu by ~2pm** | **Baseline scores for all states; app shell reads placeholder files** |
+| 1b | Local ER data, hospital list with coordinates, pickers, deploy | Thu afternoon | Every hospital on the map; picker works |
 | 2 | Factor groups and the real model | Thu ~2pm–7pm | Model beats baselines; the 256 toggle versions are scored |
 | 3 | Local forecasts, B alerts, staffing | Thu ~5pm–9pm | Area and hospital forecasts, both B triggers, shifts and dollars exported |
 | 4 | App features (runs alongside 1–3) | Thu all day–night | All P0 screens read real files |
@@ -46,8 +52,9 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
 ---
 
 ## Phase 0 – Setup and team admin
+- [x] **Prelint** connected to the repo (Boston, 2026-12-03).
+- [x] Organizers' `DaentraHackathon` account added to the repo.
 - [ ] **Name the submitter.** One person registers as team leader. Check Discord for the submission channel (likely Devpost).
-- [ ] **Prelint:** connect it to the repo before the first PR; it's needed for the credits prize. The registration code is in the kickoff notes.
 - [ ] **Repo skeleton** on `boston`: `pipeline/`, `app/`, `docs/`, `data/`, `.gitignore`. *(Done in the first commit on this branch.)*
 - [ ] **Turn the P0 features and the Phase 1–3 tasks into GitHub issues** so people can claim them.
 - [ ] Everyone clones the repo and checks out `boston`.
@@ -56,6 +63,10 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
 
 ## Phase 1 – Foundation (detailed)
 **Goal:** real data in, a first honest score out, and an app shell the rest of the work plugs into. Two tracks run side by side.
+
+**Split:**
+- **Phase 1a, the critical path, by ~2pm:** steps 1, 2, 3, 4, 7 and 8 (pipeline) and steps 10, 11, 13 (app). The map shell uses placeholder hospital points until step 6 lands.
+- **Phase 1b, Thursday afternoon:** steps 5, 6, 9 (pipeline) and steps 12, 14 (app). None of these blocks Phase 2.
 
 ### Track 1A – Pipeline and baselines
 **1. Python environment**
@@ -113,7 +124,7 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
 **6. Hospital list** – `pipeline/hospitals.py`
 - Download CMS Hospital General Information `xubh-q36u` from the data.cms.gov provider-data API: 5,435 hospitals.
 - Keep these fields: CMS ID, name, address, city, state, county, type, ownership, ER yes/no and star rating.
-- Get coordinates by geocoding addresses with the free Census geocoder batch service (no key). If that's slow, use zip centroids as a first pass.
+- The map needs coordinates to place each hospital, and the CMS list has only addresses. Get them from the free Census Bureau geocoder's batch service (no key, up to 10,000 addresses per batch). Any address it can't match falls back to its zip code's center, flagged as approximate.
 - Export `app/public/data/hospitals.json`, all US hospitals, with these minimal fields: `id`, `name`, `city`, `state`, `county`, `lat`, `lon`, `type`, `er`.
 - Check: about 50 Utah hospitals have coordinates.
 
@@ -184,14 +195,12 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
 - [ ] **Season and calendar:**
   - week of year (sine and cosine)
   - holiday weeks (the `holidays` package)
-  - state school start (hand-made table for Utah and big states; national approximation otherwise)
-  - TSA daily volumes averaged by week (national)
 - [ ] **Viruses:**
   - wastewater COVID, flu and RSV activity (`atcp-73re`), averaged per state and area, weighted by population served
   - measles wastewater (`akvg-8vrb`)
   - the NSSP ER trend
 - [ ] **Weather:**
-  - **Past weather:** NCEI daily summaries (no token) for stations in each state, aggregated by week: snowfall, snow depth, minimum and maximum temperature.
+  - **Past weather:** Open-Meteo historical weather (free, no key) at a few population-weighted points per state, aggregated by week: snowfall, snow depth, minimum and maximum temperature. NOAA NCEI stations only double-check Utah snow.
   - **Weather ahead:** the forecast as it was issued on each forecast date (Open-Meteo historical forecast archive; verify that it exists and goes back to 2022). Never the actual future weather.
   - Cold-snap and heat flags, and days of snow per week.
 - [ ] **Air:** EPA AQS daily AQI by county → weekly mean and count of unhealthy days; NOAA HMS smoke days per county → weekly.

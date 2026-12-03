@@ -1,6 +1,6 @@
 # Surge Watch – Product Requirements (PRD)
 
-> Copied from BlueVista's team notes (bluevista-brain) on 2026-12-03. The vault copy is the working source; keep the two in sync when either changes.
+> Started from Boston's notes on 2026-12-03. **This repo copy is now the working source.**
 
 **In one line:** a national hospital command center. It forecasts hospital demand 1–3 weeks ahead (option A) and flags preventable respiratory surges and who to reach first (option B). It uses only free public data, is shown on a 3D map of every US hospital, and Utah and California are the polished demo states. See [PLAN.md](PLAN.md) for the build phases and [DATA_SOURCES.md](DATA_SOURCES.md) for every dataset.
 
@@ -114,9 +114,9 @@ All free; full details and dataset IDs are in Daentra Hackathon National Data Pa
 |---|---|---|---|
 | Target | NHSN hospital data (`ua7e-t2fy`, `mpgq-jmmr`): occupancy %, admissions per reporting hospital, age bands | State, weekly | What we forecast |
 | Local target | NSSP ER % (`rdmq-nq56`) | HSA, weekly | Local forecast and share |
-| Season and calendar | Week of year, holidays, state school starts, TSA travel | Weekly / daily | Baseline pattern |
+| Season and calendar | Week of year, holidays | Weekly | Baseline pattern |
 | Viruses | Wastewater COVID, flu, RSV (`atcp-73re`), measles (`akvg-8vrb`), ER trend | Site → HSA, weekly | Lead signal |
-| Weather | NCEI daily summaries (history), NWS gridpoints (forecast) | Station / point, daily | Snow, ice, cold, heat |
+| Weather | Open-Meteo historical weather and historical forecasts (as issued); NWS gridpoints for live forecasts; NCEI stations to check Utah snow | Point, daily | Snow, ice, cold, heat |
 | Air | EPA AQS (history), AirNow (recent and next-day forecast), NOAA smoke plumes; NOAA HRRR-Smoke 48-hour forecast (to verify) | County / polygon, daily | Air quality, smoke, B's smoke trigger |
 | Protection | Flu vaccination (`vh55-3he6`) | State × age, monthly | Size of the surge, B's outreach |
 | Discharge pressure | CMS daily nursing home staffing and census, Nursing Home Provider Info | Nursing home → county, quarterly | Bed blocking |
@@ -207,6 +207,12 @@ Boston decided:
 - **Team:** everyone owns everything; no split by area.
 - **Repo:** make it public Friday morning.
 - **Loom:** two minutes, matching the participant brief.
+- **Plan review, items 6–10:**
+  - Hospital coordinates come from the Census geocoder, with zip centers as the fallback.
+  - Past weather comes from Open-Meteo.
+  - The school calendar and TSA travel are dropped.
+  - Phase 1 is split into 1a and 1b.
+  - Prelint is connected.
 - **Plan review:**
   - Train on every state; polish Utah and California.
   - Map by county-group areas with a tract risk layer; zip codes only in the export.
