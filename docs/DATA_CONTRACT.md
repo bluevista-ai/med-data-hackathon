@@ -14,9 +14,9 @@ Status column: **real** = built from real data now; **starter** = real shape, pl
 | File | Status (Phase 1a) | Written by |
 |---|---|---|
 | `hospitals.json` | real (geocoded, linked to areas) | `pipeline/geocode.py` + `export.py` |
-| `forecast_state.json` | real actuals, starter forecast (carry-forward) | `export.py` → Phase 2 model |
-| `scores.json` | real groups and baselines, empty combination scores | `export.py` → Phase 2 |
-| `drivers.json` | empty | Phase 2 |
+| `forecast_state.json` | real (model forecast, range, replay) | `pipeline/model.py` + `export.py` |
+| `scores.json` | real (128 toggle versions, group lift) | `model.py` + `export.py` |
+| `drivers.json` | real | `model.py` + `export.py` |
 | `forecast_area.json` | not yet written | Phase 3 |
 | `outreach.json` | empty | Phase 3 |
 | `staffing_defaults.json` | starter (ratios sourced, rates TBD) | `export.py` → Phase 3 |
@@ -67,9 +67,15 @@ Later phases add `beds`, `ed_volume_band` and `share_of_area_beds`.
       },
       "forecast": [
         { "target": "resp_adm_per100k", "horizon": 1, "week": "2026-12-12",
-          "value": 6.44, "p10": null, "p90": null,   // range filled by the Phase 2 full model
+          "value": 6.9, "p10": 5.8, "p90": 8.1,      // full model; range = 10th-90th percentile
           "last_year": 2.35, "label": "estimated" }
-      ]
+      ],
+      "replay": {                                  // held-out seasons 2024-25 and 2025-26
+        "resp_adm_per100k": {
+          "2": { "weeks": ["..."], "actual": ["..."], "forecast": ["..."],
+                 "p10": ["..."], "p90": ["..."], "carry_forward": ["..."] }
+        }
+      }
     }
   }
 }
@@ -82,31 +88,35 @@ Horizon `h` is the week ending `issued_for_week + h weeks`. Because data lags a 
   "generated_at": "...",
   "target": "resp_adm_per100k",
   "metric": "MAE on held-out seasons (lower is better)",
-  "groups": [ { "id": "viruses", "name": "Viruses", "signals": ["Wastewater COVID", "..."], "always_on": false } ],
+  "lift_note": "...",
+  "groups": [ { "id": "viruses", "name": "Viruses", "signals": ["Wastewater COVID", "..."], "always_on": false,
+                "lift": { "US (all states)": { "drop_one_pct": 4.2, "add_one_pct": 6.1 }, "UT": {}, "CA": {} },
+                "experimental": false } ],
   "combinations": [
     { "groups": ["season", "viruses", "weather"],
+      "key": "season+viruses+weather",   // season first, then groups in the order above
       "mae": { "US (all states)": { "2024-25": { "1": 2.9, "2": 3.6, "3": 4.1 } } },
-      "experimental": [],               // groups in this combo with no measurable lift
+      "forecast": { "UT": [6.1, 6.8, 7.2] },  // live best guess, horizons 1-3
       "label": "estimated" }
   ],
   "baselines": [ { "scope": "UT", "season": "2025-26", "horizon": 1, "model": "carry_forward", "mae": 1.17, "n": 33 } ]
 }
 ```
-256 combinations; `season` is always on. The app finds a combination by its sorted `groups` list.
+128 combinations: `season` is always on and the other 7 groups switch. The app finds a combination by `key`. A group is `experimental` when it doesn't lower the error either way (drop-one or add-one, US average).
 
-## drivers.json (Phase 2)
+## drivers.json
 ```json
 {
   "generated_at": "...",
   "groups": ["season", "viruses", "..."],
+  "units": { "resp_adm_per100k": "% change vs latest week", "pct_inpt_occ": "percentage points" },
   "states": {
-    "UT": { "issued_for_week": "2026-12-05",
-            "by_horizon": { "1": { "baseline": 3.1, "season": 0.8, "viruses": 1.9, "weather": 0.2 } },
-            "label": "estimated" }
-  }
+    "UT": { "resp_adm_per100k": { "1": { "baseline": 2.0, "season": 8.5, "viruses": 4.1, "weather": -0.6 } } }
+  },
+  "label": "estimated"
 }
 ```
-Contributions add up to the forecast value (baseline plus each group's push up or down), in the target's units.
+Each group's push on the full model's forecast (SHAP contributions summed by group). For respiratory admissions the model predicts a log change, so pushes are shown as % change from the latest week (they roughly add up). For occupancy, they're percentage points and add up exactly.
 
 ## forecast_area.json (Phase 3)
 Same shape as `forecast_state.json`, keyed by CDC Health Service Area (`hsa_nci_id`). Each area also has `name`, `state`, `counties` (FIPS list), `risk_multiplier` and `label: "estimated"`.

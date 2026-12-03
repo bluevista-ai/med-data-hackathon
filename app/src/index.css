@@ -55,3 +55,22 @@ button:hover, button.active { border-color: var(--accent); color: var(--accent);
 .results li.active, .results li:hover { background: var(--line); }
 button.link { background: none; border: none; color: var(--muted); padding: 0 4px; font-size: 15px; }
 .profile { margin: 4px 0 10px; padding: 8px 10px; border-radius: 8px; background: var(--bg); line-height: 1.5; }
+.lift.good { color: var(--obs); }
+.toggled { color: var(--est); }
+.chart .range { stroke: var(--est); stroke-width: 6; stroke-opacity: .3; stroke-linecap: round; }
+.acc { width: 100%; margin-top: 6px; border-collapse: collapse; color: var(--text); }
+.acc td { padding: 2px 4px; text-align: right; } .acc td:first-child { text-align: left; }
+.acc thead td { color: var(--muted); }
+.drivers, .track { margin-top: 12px; padding: 8px 10px; border-radius: 8px; background: var(--bg); font-size: 12px; }
+.drow { display: grid; grid-template-columns: 112px 1fr 54px; align-items: center; gap: 6px; margin: 4px 0; }
+.drow.off { opacity: .4; }
+.dname { color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dbar { position: relative; height: 8px; background: var(--panel); border-radius: 4px; }
+.dbar span { position: absolute; top: 0; height: 8px; border-radius: 4px; }
+.dbar .up { background: var(--est); } .dbar .down { background: var(--accent); }
+.dval { text-align: right; font-variant-numeric: tabular-nums; }
+.chart .band { fill: rgba(245,190,70,.15); }
+.chart .fc { fill: none; stroke: var(--est); stroke-width: 1.8; }
+.chart .cf { fill: none; stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.key { display: inline-block; width: 12px; height: 3px; margin: 0 3px 2px 6px; vertical-align: middle; }
+.key.actual { background: var(--obs); } .key.fc { background: var(--est); } .key.cf { background: var(--muted); }

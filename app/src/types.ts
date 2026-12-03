@@ -42,6 +42,16 @@ export interface StateForecast {
     label: Label
   } & Record<TargetId, (number | null)[]>
   forecast: ForecastPoint[]
+  replay?: Record<TargetId, Record<string, ReplaySeries>>
+}
+
+export interface ReplaySeries {
+  weeks: string[]
+  actual: (number | null)[]
+  forecast: (number | null)[]
+  p10: (number | null)[]
+  p90: (number | null)[]
+  carry_forward: (number | null)[]
 }
 
 export interface ForecastFile {
@@ -53,11 +63,19 @@ export interface ForecastFile {
   states: Record<string, StateForecast>
 }
 
+export interface GroupLift {
+  drop_one_pct: number
+  add_one_pct: number
+}
+
 export interface FactorGroup {
   id: string
   name: string
   signals: string[]
   always_on?: boolean
+  lift?: Record<string, GroupLift>
+  experimental?: boolean
+  default_on?: boolean
 }
 
 export interface ScoresFile {
@@ -65,8 +83,23 @@ export interface ScoresFile {
   target: TargetId
   metric: string
   groups: FactorGroup[]
-  combinations: { groups: string[]; mae: Record<string, Record<string, Record<string, number>>>; label: Label }[]
+  lift_note?: string
+  default_key?: string
+  combinations: {
+    groups: string[]
+    key: string
+    mae: Record<string, Record<string, Record<string, number>>>
+    forecast: Record<string, (number | null)[]>
+    label: Label
+  }[]
   baselines: { scope: string; season: string; horizon: number; model: string; mae: number; n: number }[]
 }
 
 export type Role = 'staffing' | 'population' | 'executive'
+
+export interface DriversFile {
+  generated_at: string
+  groups: string[]
+  units: Record<TargetId, string>
+  states: Record<string, Partial<Record<TargetId, Record<string, Record<string, number | null>>>>>
+}

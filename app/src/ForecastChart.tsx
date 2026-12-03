@@ -1,13 +1,13 @@
 import type { StateForecast, TargetId } from './types'
 
 // Small dependency-free SVG chart: observed weeks, then the forecast points.
-export default function ForecastChart({ s, target, unit }: { s: StateForecast; target: TargetId; unit: string }) {
+export default function ForecastChart({ s, target, unit, points }: { s: StateForecast; target: TargetId; unit: string; points?: StateForecast['forecast'] }) {
   const W = 340, H = 170, P = 28
   const weeks = s.actual.weeks.slice(-30)
   const vals = s.actual[target].slice(-30)
   const gaps = s.actual.reporting_gap.slice(-30)
-  const fc = s.forecast.filter((f) => f.target === target)
-  const all = [...vals.filter((v): v is number => v !== null), ...fc.map((f) => f.value),
+  const fc = (points ?? s.forecast).filter((f) => f.target === target)
+  const all = [...vals.filter((v): v is number => v !== null), ...fc.map((f) => f.p90 ?? f.value),
     ...fc.map((f) => f.last_year ?? 0)]
   const max = Math.max(1, ...all) * 1.1
   const n = weeks.length + fc.length
@@ -34,6 +34,9 @@ export default function ForecastChart({ s, target, unit }: { s: StateForecast; t
           <g key={f.horizon}>
             <line x1={x(lastIdx + i)} y1={y(i === 0 ? lastVal : fc[i - 1].value)}
                   x2={x(weeks.length + i)} y2={y(f.value)} className="forecast" />
+            {f.p10 !== null && f.p90 !== null && (
+              <line x1={x(weeks.length + i)} x2={x(weeks.length + i)} y1={y(f.p10)} y2={y(f.p90)} className="range" />
+            )}
             <circle cx={x(weeks.length + i)} cy={y(f.value)} r={3.5} className="forecast-dot" />
             {f.last_year !== null && <circle cx={x(weeks.length + i)} cy={y(f.last_year)} r={2.5} className="lastyear-dot" />}
           </g>

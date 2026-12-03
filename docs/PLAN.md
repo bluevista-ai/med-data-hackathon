@@ -20,7 +20,7 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
   - The school calendar and TSA travel are dropped as low value.
 - **Phase 1 is split** into 1a (the critical path, by 2pm) and 1b (afternoon).
 - **Toggles:**
-  - The 256 toggle versions are scored on **one target, using only the best-guess (middle) forecast**.
+  - The 128 toggle versions are scored on **one target, using only the best-guess (middle) forecast**.
   - The low/high range and the other targets are built only for the full model.
 
 ## Ground rules
@@ -41,7 +41,7 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
 | 0 | Setup and team admin | Done | Skeleton and Prelint done; submission admin handled by the team |
 | **1a** | **Critical path: hospital data, baselines, data spec, map shell** | **Thu by ~2pm** | **Baseline scores for all states; app shell reads placeholder files** |
 | 1b | Local ER data, hospital list with coordinates, pickers, deploy | Thu afternoon | Every hospital on the map; picker works |
-| 2 | Factor groups and the real model | Thu ~2pm–7pm | Model beats baselines; the 256 toggle versions are scored |
+| 2 | Factor groups and the real model | Done (Thu) | Model beats baselines; the 128 toggle versions are scored |
 | 3 | Local forecasts, B alerts, staffing | Thu ~5pm–9pm | Area and hospital forecasts, both B triggers, shifts and dollars exported |
 | 4 | App features (runs alongside 1–3) | Thu all day–night | All P0 screens read real files |
 | 5 | Checkpoint, then P1 if time allows | Thu 8pm–late | P0 works end to end; P1 only after that |
@@ -148,7 +148,7 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
   - `forecast_state.json`: state × week × horizon, with a point value, p10/p90 and baselines
   - `forecast_area.json`
   - `drivers.json`: contribution of each factor group
-  - `scores.json`: held-out score for each of the 256 group combinations
+  - `scores.json`: held-out score for each of the 128 group combinations
   - `outreach.json`: B's virus and smoke triggers
   - `staffing_defaults.json`
 - Each file carries `generated_at` and a `label` field (observed, estimated or assumed) for every value the app displays.
@@ -240,7 +240,7 @@ Done: steps 5, 6, 9, 12, 14. **Phase 1 is complete.**
 - [ ] Same rolling-origin test as the baselines (Phase 1, step 7): publication lags applied, retrained monthly, tested on 2024–25 and 2025–26. Report the % improvement over the better baseline for each season.
 - [ ] **What's driving it:** SHAP contributions summed by factor group for each forecast → `drivers.json`.
 - [ ] **Toggle versions:**
-  - Train one model for every combination of the 8 groups (256), and save each version's held-out score and forecasts → `scores.json`.
+  - Train one model for every combination of the 7 optional groups (128; season is always on), and save each version's held-out score and forecasts → `scores.json`.
   - Toggle versions predict **one target with the best-guess forecast only**: respiratory admissions per 100k, the target the signals mainly move. The low/high range and the other targets (bed and ICU occupancy) come only from the full model.
   - Run them in parallel on all laptop cores and time the first run. Expect minutes to about an hour.
   - If that takes too long, fall back to all groups, all-but-one (8) and baseline only: 10 versions.
@@ -250,6 +250,30 @@ Done: steps 5, 6, 9, 12, 14. **Phase 1 is complete.**
 **Done when:** the full model beats the better baseline at 1–3 weeks for Utah and nationally, and every group's gain is measured and saved.
 
 ---
+
+### Phase 2 status (2026-12-03)
+**Done.** Full results: `reports/model_scores.md`.
+- **All 8 groups have data:**
+  - viruses: wastewater COVID, flu A and RSV from about 1,770 sites; measles detections; state ER share
+  - weather: Open-Meteo past weather at 61 population-weighted points, including San Francisco and San Juan County
+  - air: EPA daily county AQI
+  - protection: flu vaccination for 65+, 6 months–4 years and everyone
+  - discharge: CMS daily nursing home staffing, 16 quarters, each used only after its real release date
+  - economy: DOL weekly claims
+  - community: PLACES and SVI, population-weighted by state
+- **Weather in the model is past weather only.** Open-Meteo's archive of past forecasts covers only 7 days ahead and only from 2024, too short for 1–3 week horizons and an Oct 2022 start. Forecast weather is for the daily alerts and scenarios instead.
+- **Model:** LightGBM, shallow and heavily regularized (deeper trees overfit with about 100 signals and 2–3 seasons). It predicts the change from the newest published week. Monthly retraining; every signal delayed by its publication lag.
+- **Default model = viruses, weather, air, economy, community.** Protection (vaccination) and discharge pressure didn't lower the held-out error, so they're **experimental**: off by default, still switchable.
+- **128 toggle versions, not 256:** season is always on and 7 groups switch. Each has held-out scores and a live best guess.
+- **Main target (respiratory admissions per 100k) vs the better baseline:**
+  - 2024–25: 16–30% lower error nationally, 32–35% in Utah, 19–37% in California
+  - 2025–26: 38–42% nationally, 30–33% in Utah, 42–51% in California
+- **Bed and ICU occupancy:** mostly better at 1–2 weeks; mixed at 3 weeks (California bed occupancy at 3 weeks is worse than same-week-last-year).
+- **Group gains vs the default model (US average):** viruses +6.5%, weather +1.6%. Air, economy and community are within ±1% (noise). Viruses is the clear "unexpected data" win.
+- **Live forecast:** issued for the week ending 2026-12-05 from data through 2026-11-28, with a 10th–90th percentile range and "what's driving it" by group.
+- **Known gaps:**
+  - EPA air data ends June 2026, so the live air signal is missing until AirNow is added (Phase 5).
+  - Weather for the live week comes from the archive, which lags about 5 days.
 
 ## Phase 3 – Local forecasts, B alerts, staffing
 - [ ] **Area forecast:** state forecast × the area's relative ER trend × its risk multiplier → `forecast_area.json`, labeled estimated.
@@ -297,7 +321,7 @@ Built alongside Phases 1–3, against the data contract.
 
 ## Phase 5 – Thursday 8pm checkpoint, then P1
 - [ ] **Checkpoint:** can someone claim a Utah hospital and see a real forecast, toggles with measured gain, drivers, staffing dollars, the outreach list, the replay and the methods page?
-  - **If not:** cut instead of adding. Use 10 model versions instead of 256, a 2D map before 3D, and the state forecast only if hospital-level is broken.
+  - **If not:** cut instead of adding. Use 10 model versions instead of 128, a 2D map before 3D, and the state forecast only if hospital-level is broken.
 - [ ] **P1, only after the checkpoint passes,** in this order:
   1. Weather, smoke and radar layers (RainViewer radar, NWS alerts, NOAA smoke plumes, air-quality haze).
   2. Scenarios: a snowstorm next week, a flu season like 2022–23, vaccinate 10% more seniors here.

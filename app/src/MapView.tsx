@@ -32,6 +32,7 @@ interface Props {
   onSelect: (h: Hospital) => void
   viewState: ViewState
   onViewState: (v: ViewState) => void
+  override?: Record<string, number> | null // toggle version's forecast by state
 }
 
 // Surge level from forecast vs the same week last year.
@@ -51,10 +52,11 @@ export default function MapView(p: Props) {
     if (!p.forecast) return out
     for (const [st, f] of Object.entries(p.forecast.states)) {
       const pt = f.forecast.find((x) => x.target === p.target && x.horizon === p.horizon)
-      if (pt) out[st] = { value: pt.value, ratio: pt.last_year ? pt.value / pt.last_year : null }
+      const v = p.override?.[st] ?? pt?.value
+      if (pt && v !== undefined) out[st] = { value: v, ratio: pt.last_year ? v / pt.last_year : null }
     }
     return out
-  }, [p.forecast, p.target, p.horizon])
+  }, [p.forecast, p.target, p.horizon, p.override])
 
   const data = useMemo(() => p.hospitals.filter((h) => h.lat !== null && h.lon !== null), [p.hospitals])
   const scale = p.target === 'resp_adm_per100k' ? 6000 : 900

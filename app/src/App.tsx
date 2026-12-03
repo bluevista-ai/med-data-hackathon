@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import MapView, { VIEWS, type ViewState } from './MapView'
 import ForecastChart from './ForecastChart'
 import HospitalPicker from './HospitalPicker'
+import Drivers from './Drivers'
+import TrackRecord from './TrackRecord'
 import { useJson } from './data'
-import type { ForecastFile, Hospital, Role, ScoresFile, TargetId } from './types'
+import type { DriversFile, ForecastFile, ForecastPoint, Hospital, Role, ScoresFile, TargetId } from './types'
 
 const ROLES: Record<Role, string> = {
   staffing: 'Staffing lead',
@@ -15,6 +17,7 @@ export default function App() {
   const hospitals = useJson<{ hospitals: Hospital[] }>('hospitals.json')
   const forecast = useJson<ForecastFile>('forecast_state.json')
   const scores = useJson<ScoresFile>('scores.json')
+  const drivers = useJson<DriversFile>('drivers.json')
 
   // The claimed hospital and role live in the page address, so links are shareable.
   const params = new URLSearchParams(window.location.search)
@@ -57,14 +60,45 @@ export default function App() {
   const stateCode = selected?.state ?? 'UT'
   const sf = forecast.data?.states[stateCode]
   const unit = forecast.data?.targets[target].unit ?? ''
-  const point = sf?.forecast.find((f) => f.target === target && f.horizon === horizon)
   const groups = scores.data?.groups ?? []
-  const isOn = (id: string, always?: boolean) => always || (toggles[id] ?? true)
+  // Experimental groups start switched off; the default model leaves them out.
+  const defaultOn = (id: string) => groups.find((g) => g.id === id)?.default_on ?? true
+  const isOn = (id: string, always?: boolean) => always || (toggles[id] ?? defaultOn(id))
+  const scope = stateCode === 'UT' || stateCode === 'CA' ? stateCode : 'US (all states)'
 
-  const baseline = useMemo(() => {
-    const scope = stateCode === 'UT' || stateCode === 'CA' ? stateCode : 'US (all states)'
-    return scores.data?.baselines.filter((b) => b.scope === scope && b.season === '2025-26' && b.horizon === horizon)
-  }, [scores.data, stateCode, horizon])
+  // The toggle version matching the switches: its own model, trained without the
+  // groups that are off. It predicts the main target with a best guess only.
+  const comboKey = ['season', ...groups.filter((g) => !g.always_on && isOn(g.id)).map((g) => g.id)].join('+')
+  const fullKey = scores.data?.default_key ?? ['season', ...groups.filter((g) => !g.always_on).map((g) => g.id)].join('+')
+  const combo = scores.data?.combinations.find((c) => c.key === comboKey)
+  const fullCombo = scores.data?.combinations.find((c) => c.key === fullKey)
+  const isFull = comboKey === fullKey
+  const togglesApply = target === scores.data?.target && !isFull && !!combo
+
+  // Forecast points shown: the full model's, or the toggle version's best guess.
+  const points: ForecastPoint[] = useMemo(() => {
+    const base = sf?.forecast ?? []
+    if (!togglesApply || !combo) return base
+    const v = combo.forecast[stateCode] ?? []
+    return base.map((f) => f.target === target ? { ...f, value: v[f.horizon - 1] ?? f.value, p10: null, p90: null } : f)
+  }, [sf, togglesApply, combo, stateCode, target])
+  const point = points.find((f) => f.target === target && f.horizon === horizon)
+  const fullPoint = sf?.forecast.find((f) => f.target === target && f.horizon === horizon)
+
+  const override = useMemo(() => {
+    if (!togglesApply || !combo) return null
+    const out: Record<string, number> = {}
+    for (const [st, v] of Object.entries(combo.forecast)) if (v[horizon - 1] !== null) out[st] = v[horizon - 1] as number
+    return out
+  }, [togglesApply, combo, horizon])
+
+  const err = (key: 'combo' | 'full', season: string) =>
+    (key === 'combo' ? combo : fullCombo)?.mae?.[scope]?.[season]?.[String(horizon)]
+  const baseline = useMemo(
+    () => scores.data?.baselines.filter((b) => b.scope === scope && b.season === '2025-26' && b.horizon === horizon),
+    [scores.data, scope, horizon],
+  )
+  const bestBaseline = baseline && baseline.length ? Math.min(...baseline.map((b) => b.mae)) : null
 
   const error = hospitals.error || forecast.error || scores.error
 
@@ -104,7 +138,10 @@ export default function App() {
 
       <aside className="panel left">
         <h2>Factors</h2>
-        <p className="muted small">Switch a group off to see the forecast without it. Accuracy gain per group arrives with the Phase 2 model.</p>
+        <p className="muted small">
+          Switch a group off to see the forecast from a model trained without it. Gain = how much lower the
+          error is with the group than without it, on held-out seasons ({scope}).
+        </p>
         {groups.map((g) => (
           <div key={g.id} className={`factor ${isOn(g.id, g.always_on) ? 'on' : 'off'}`}>
             <label>
@@ -118,7 +155,12 @@ export default function App() {
               {g.always_on && <span className="tag">always on</span>}
             </label>
             <div className="signals">{g.signals.join(' · ')}</div>
-            <div className="lift muted">Accuracy gain: pending</div>
+            {g.lift ? (
+              <div className={`lift ${(g.lift[scope]?.drop_one_pct ?? 0) > 0 ? 'good' : 'muted'}`}>
+                Accuracy gain: {(g.lift[scope]?.drop_one_pct ?? 0) > 0 ? '+' : ''}{g.lift[scope]?.drop_one_pct.toFixed(1)}%
+                {g.experimental && <span className="tag" title="Didn't lower the error on held-out seasons; off by default">experimental</span>}
+              </div>
+            ) : !g.always_on && <div className="lift muted">Accuracy gain: pending</div>}
           </div>
         ))}
       </aside>
@@ -133,6 +175,7 @@ export default function App() {
           onSelect={(h) => claim(h)}
           viewState={view}
           onViewState={setView}
+          override={override}
         />
         <div className="mapcontrols">
           <button onClick={() => fly('US')}>US</button>
@@ -184,20 +227,44 @@ export default function App() {
               Week ending {point.week} ({horizon} week{horizon > 1 ? 's' : ''} ahead) · <span className="lbl est">estimated</span>
               {point.last_year !== null && <> · same week last year {point.last_year.toFixed(1)}</>}
             </div>
-            <ForecastChart s={sf} target={target} unit={unit} />
+            {point.p10 !== null && point.p90 !== null && (
+              <div className="small">Likely range {point.p10.toFixed(1)} – {point.p90.toFixed(1)} (80% of past outcomes fell in this range)</div>
+            )}
+            {togglesApply && fullPoint && (
+              <div className="small toggled">
+                Version with {groups.filter((g) => !g.always_on && isOn(g.id)).map((g) => g.name).join(', ') || 'season and history only'}.
+                Default model: {fullPoint.value.toFixed(1)}.
+              </div>
+            )}
+            <ForecastChart s={sf} target={target} unit={unit} points={points} />
             <div className="muted small">
               <span className="lbl obs">observed</span> line through {sf.latest_data_week} ·{' '}
               <span className="lbl est">estimated</span> dots · grey bars = 2024 reporting gap
             </div>
-            <div className="note">{forecast.data?.model_note}</div>
-            {baseline && baseline.length > 0 && (
+            {target === scores.data?.target && bestBaseline !== null && err('full', '2025-26') !== undefined && (
               <div className="baseline">
-                <b>Bar to beat</b> ({horizon} wk ahead, 2025–26 test season, average error):
-                {baseline.map((b) => (
-                  <div key={b.model}>{b.model.replaceAll('_', ' ')}: {b.mae.toFixed(2)}</div>
-                ))}
+                <b>Accuracy</b> ({scope}, {horizon} wk ahead, held-out average error, lower is better)
+                <table className="acc">
+                  <thead><tr><td></td><td>2024–25</td><td>2025–26</td></tr></thead>
+                  <tbody>
+                    {!isFull && <tr className="toggled"><td>This version</td><td>{err('combo', '2024-25')?.toFixed(2)}</td><td>{err('combo', '2025-26')?.toFixed(2)}</td></tr>}
+                    <tr><td>Default model</td><td>{err('full', '2024-25')?.toFixed(2)}</td><td>{err('full', '2025-26')?.toFixed(2)}</td></tr>
+                    {(['carry_forward', 'same_week_last_year'] as const).map((m) => (
+                      <tr key={m} className="muted"><td>{m.replaceAll('_', ' ')}</td>
+                        {['2024-25', '2025-26'].map((se) => (
+                          <td key={se}>{scores.data?.baselines.find((b) => b.scope === scope && b.season === se && b.horizon === horizon && b.model === m)?.mae.toFixed(2)}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
+            <Drivers d={drivers.data} state={stateCode} target={target} horizon={horizon} groups={groups} on={(id) => isOn(id)} />
+            {sf.replay?.[target]?.[String(horizon)] && (
+              <TrackRecord r={sf.replay[target][String(horizon)]} unit={unit} horizon={horizon} />
+            )}
+            <div className="note">{forecast.data?.model_note}</div>
           </>
         ) : (
           <p className="muted">Loading…</p>

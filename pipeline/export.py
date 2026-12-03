@@ -76,19 +76,7 @@ def _zip_centroids() -> pd.DataFrame:
     return df
 
 
-STATE_NAMES = {
-    "AL": "Alabama", "AK": "Alaska", "AZ": "Arizona", "AR": "Arkansas", "CA": "California",
-    "CO": "Colorado", "CT": "Connecticut", "DE": "Delaware", "DC": "District of Columbia",
-    "FL": "Florida", "GA": "Georgia", "HI": "Hawaii", "ID": "Idaho", "IL": "Illinois",
-    "IN": "Indiana", "IA": "Iowa", "KS": "Kansas", "KY": "Kentucky", "LA": "Louisiana",
-    "ME": "Maine", "MD": "Maryland", "MA": "Massachusetts", "MI": "Michigan", "MN": "Minnesota",
-    "MS": "Mississippi", "MO": "Missouri", "MT": "Montana", "NE": "Nebraska", "NV": "Nevada",
-    "NH": "New Hampshire", "NJ": "New Jersey", "NM": "New Mexico", "NY": "New York",
-    "NC": "North Carolina", "ND": "North Dakota", "OH": "Ohio", "OK": "Oklahoma", "OR": "Oregon",
-    "PA": "Pennsylvania", "RI": "Rhode Island", "SC": "South Carolina", "SD": "South Dakota",
-    "TN": "Tennessee", "TX": "Texas", "UT": "Utah", "VT": "Vermont", "VA": "Virginia",
-    "WA": "Washington", "WV": "West Virginia", "WI": "Wisconsin", "WY": "Wyoming",
-}
+STATE_NAMES = config.STATE_NAMES
 
 
 def _norm_county(s: pd.Series) -> pd.Series:
@@ -154,10 +142,25 @@ def hospitals() -> list[dict]:
     return out
 
 
+def _r(v, nd=2):
+    return None if v is None or pd.isna(v) else round(float(v), nd)
+
+
+def _model_ready() -> bool:
+    return (config.PROCESSED / "model_live.parquet").exists()
+
+
 def forecast_state() -> dict:
     t = pd.read_parquet(config.PROCESSED / "targets_state_week.parquet")
     lag = config.PUBLICATION_LAG_WEEKS["nhsn"]
     show_from = config.TEST_SEASONS["2024-25"][0]
+    use_model = _model_ready()
+    if use_model:
+        live = pd.read_parquet(config.PROCESSED / "model_live.parquet")
+        bt = pd.read_parquet(config.PROCESSED / "model_backtest.parquet")
+        bt = bt[bt.target_week >= show_from]
+        base = pd.read_parquet(config.PROCESSED / "baseline_predictions.parquet")
+        cf = base[base.model == "carry_forward"].set_index(["target", "state", "horizon", "target_week"])["y_pred"]
     states = {}
     for state, d in t.groupby("state"):
         d = d.sort_values("week")
@@ -170,52 +173,194 @@ def forecast_state() -> dict:
             for h in config.HORIZONS:
                 week = origin + pd.Timedelta(weeks=h)
                 ly = d.loc[d.week == week - pd.Timedelta(weeks=52), target]
+                pt = {"value": last[target], "p10": None, "p90": None}
+                if use_model:
+                    row = live[(live.target == target) & (live.state == state) & (live.horizon == h)]
+                    if len(row):
+                        r = row.iloc[0]
+                        lo, hi = sorted([r.y_p10, r.y_p90])
+                        pt = {"value": r.y_pred, "p10": min(lo, r.y_pred), "p90": max(hi, r.y_pred)}
                 forecast.append({
                     "target": target, "horizon": h, "week": week.date().isoformat(),
-                    "value": round(float(last[target]), 2),
-                    "p10": None, "p90": None,
-                    "last_year": None if ly.empty or pd.isna(ly.iloc[0]) else round(float(ly.iloc[0]), 2),
+                    "value": _r(pt["value"]), "p10": _r(pt["p10"]), "p90": _r(pt["p90"]),
+                    "last_year": None if ly.empty else _r(ly.iloc[0]),
                     "label": "estimated",
                 })
-        states[state] = {
+        entry = {
             "latest_data_week": latest.week.date().isoformat(),
             "issued_for_week": origin.date().isoformat(),
             "actual": {
                 "weeks": [w.date().isoformat() for w in recent.week],
-                **{k: [None if pd.isna(v) else round(float(v), 2) for v in recent[k]]
-                   for k in TARGET_INFO},
+                **{k: [_r(v) for v in recent[k]] for k in TARGET_INFO},
                 "reporting_gap": recent["reporting_gap"].tolist(),
                 "label": "observed",
             },
             "forecast": forecast,
         }
+        if use_model:
+            # Season replay: what the model said h weeks ahead vs what happened.
+            rp = {}
+            for target in TARGET_INFO:
+                b = bt[(bt.target == target) & (bt.state == state)].sort_values("target_week")
+                rp[target] = {}
+                for h in config.HORIZONS:
+                    bh = b[b.horizon == h]
+                    keys = [(target, state, h, w) for w in bh.target_week]
+                    rp[target][str(h)] = {
+                        "weeks": [w.date().isoformat() for w in bh.target_week],
+                        "actual": [_r(v) for v in bh.y_true],
+                        "forecast": [_r(v) for v in bh.y_pred],
+                        "p10": [_r(v) for v in bh.y_p10],
+                        "p90": [_r(v) for v in bh.y_p90],
+                        "carry_forward": [_r(cf.get(k)) for k in keys],
+                    }
+            entry["replay"] = rp
+        states[state] = entry
     return {
         "generated_at": GENERATED,
-        "model": "carry_forward",
-        "model_note": "Placeholder: the latest observed value carried forward. Replaced by the Phase 2 model.",
+        "model": "lightgbm" if use_model else "carry_forward",
+        "model_note": ("Gradient-boosted trees trained on all states, using each factor group's signals "
+                       "as published by the forecast date. Range = 10th to 90th percentile."
+                       if use_model else "Placeholder: the latest observed value carried forward."),
         "targets": TARGET_INFO,
         "horizons": config.HORIZONS,
         "states": states,
     }
 
 
+def _combo_scores() -> tuple[pd.DataFrame, pd.DataFrame]:
+    from . import evaluate
+    bt = pd.read_parquet(config.PROCESSED / "combo_backtest.parquet")
+    sc = evaluate.score(bt)
+    sc = sc[~sc.reporting_gap]
+    return sc, pd.read_parquet(config.PROCESSED / "combo_live.parquet")
+
+
+def _avg_mae(sc: pd.DataFrame, key: str, scope: str = "US (all states)") -> float:
+    d = sc[(sc.model == key) & (sc.scope == scope)]
+    return float(d.mae.mean())
+
+
 def scores() -> dict:
+    from .model import DEFAULT_GROUPS, combo_key
     ids = [g["id"] for g in FACTOR_GROUPS if not g.get("always_on")]
+    base = json.loads((config.REPORTS / "baselines.json").read_text())["scores"]
+    baselines = [s for s in base if s["target"] == config.MAIN_TARGET and not s["reporting_gap"]]
+    have = (config.PROCESSED / "combo_backtest.parquet").exists()
+    sc, lv = _combo_scores() if have else (None, None)
+    groups = [dict(g) for g in FACTOR_GROUPS]
     combos = []
     for k in range(len(ids) + 1):
         for c in combinations(ids, k):
-            combos.append({"groups": ["season", *c], "mae": {}, "label": "estimated"})
-    base = json.loads((config.REPORTS / "baselines.json").read_text())["scores"]
-    baselines = [s for s in base if s["target"] == config.MAIN_TARGET and not s["reporting_gap"]]
+            key = combo_key(list(c))
+            entry = {"groups": ["season", *c], "key": key, "mae": {}, "forecast": {}, "label": "estimated"}
+            if have:
+                d = sc[sc.model == key]
+                for r in d.itertuples():
+                    entry["mae"].setdefault(r.scope, {}).setdefault(r.season, {})[str(r.horizon)] = round(r.mae, 3)
+                l = lv[lv.model == key]
+                for st, g in l.groupby("state"):
+                    entry["forecast"][st] = [_r(v) for v in g.sort_values("horizon").y_pred]
+            combos.append(entry)
+    if have:
+        from .model import DEFAULT_GROUPS, EXPERIMENTAL_GROUPS
+        default = combo_key(DEFAULT_GROUPS)
+        season_only = combo_key([])
+        for g in groups:
+            if g.get("always_on"):
+                continue
+            gid = g["id"]
+            lift = {}
+            for scope in ["US (all states)", *config.POLISHED_STATES]:
+                m_def = _avg_mae(sc, default, scope)
+                if gid in DEFAULT_GROUPS:  # default with vs without this group
+                    with_g, without = m_def, _avg_mae(sc, combo_key([x for x in DEFAULT_GROUPS if x != gid]), scope)
+                else:                      # default plus this group vs default
+                    with_g, without = _avg_mae(sc, combo_key([*DEFAULT_GROUPS, gid]), scope), m_def
+                m_base = _avg_mae(sc, season_only, scope)
+                m_add = _avg_mae(sc, combo_key([gid]), scope)
+                lift[scope] = {
+                    # % lower error with this group, given the default model's other groups
+                    "drop_one_pct": round(100 * (without - with_g) / without, 1),
+                    # % lower error adding only this group to season-only
+                    "add_one_pct": round(100 * (m_base - m_add) / m_base, 1),
+                }
+            g["lift"] = lift
+            g["experimental"] = gid in EXPERIMENTAL_GROUPS
+            g["default_on"] = gid in DEFAULT_GROUPS
     return {
         "generated_at": GENERATED,
         "target": config.MAIN_TARGET,
-        "metric": "MAE on held-out seasons (lower is better)",
-        "groups": FACTOR_GROUPS,
-        "combinations": combos,  # mae filled in Phase 2: {scope: {season: {horizon: value}}}
+        "metric": "MAE on held-out seasons 2024-25 and 2025-26 (lower is better)",
+        "default_key": combo_key(DEFAULT_GROUPS),
+        "lift_note": ("drop_one_pct: how much lower the error is with this group than without it, "
+                      "given the default model's other groups. "
+                      "add_one_pct: how much this group alone improves on season-only. "
+                      "Positive = the group helps. Averaged over horizons and test seasons."),
+        "groups": groups,
+        "combinations": combos,
         "baselines": [{k: s[k] for k in ("scope", "season", "horizon", "model", "mae", "n")}
                       for s in baselines],
     }
+
+
+def drivers_file() -> dict:
+    out = {"generated_at": GENERATED, "groups": [g["id"] for g in FACTOR_GROUPS], "states": {},
+           "units": {"resp_adm_per100k": "% change vs latest week",
+                     "pct_inpt_occ": "percentage points", "pct_icu_occ": "percentage points"},
+           "label": "estimated"}
+    p = config.PROCESSED / "model_drivers.parquet"
+    if not p.exists():
+        return out
+    d = pd.read_parquet(p)
+    for (target, st), g in d.groupby(["target", "state"]):
+        e = out["states"].setdefault(st, {})
+        e[target] = {str(int(r.horizon)): {k: _r(getattr(r, k), 2) for k in ["baseline", *out["groups"]]}
+                     for r in g.itertuples()}
+    return out
+
+
+def model_report() -> None:
+    """reports/model_scores.md: full model vs baselines, and each group's lift."""
+    from . import evaluate
+    bt = pd.read_parquet(config.PROCESSED / "model_backtest.parquet")
+    sc = evaluate.score(bt)
+    sc = sc[~sc.reporting_gap]
+    base = pd.DataFrame(json.loads((config.REPORTS / "baselines.json").read_text())["scores"])
+    base = base[~base.reporting_gap]
+    names = {"resp_adm_per100k": "Respiratory admissions per 100k (main target)",
+             "pct_inpt_occ": "Inpatient bed occupancy, %", "pct_icu_occ": "ICU bed occupancy, %"}
+    md = ["# Model scores\n", f"Generated {GENERATED} by `python -m pipeline.export`.\n",
+          "Mean absolute error on the held-out seasons, using only data published by each forecast date, "
+          "retrained monthly. \"Better baseline\" is the lower of carry-forward and same-week-last-year. "
+          "Improvement = how much lower the model's error is.\n"]
+    for t in config.TARGETS:
+        md += [f"## {names[t]}\n", "| Scope | Season | Weeks ahead | Model | Better baseline | Improvement |",
+               "|---|---|---|---|---|---|"]
+        for scope in ["US (all states)", *config.POLISHED_STATES]:
+            for season in config.TEST_SEASONS:
+                for h in config.HORIZONS:
+                    m = sc[(sc.target == t) & (sc.scope == scope) & (sc.season == season) & (sc.horizon == h)]
+                    b = base[(base.target == t) & (base.scope == scope) & (base.season == season) & (base.horizon == h)]
+                    if m.empty or b.empty:
+                        continue
+                    mm, bb = m.mae.iloc[0], b.mae.min()
+                    md.append(f"| {scope} | {season} | {h} | {mm:.2f} | {bb:.2f} | {100 * (bb - mm) / bb:+.0f}% |")
+        md.append("")
+    s = scores()
+    md += ["## What each factor group adds (main target)\n",
+           "Gain: how much lower the error is with the group than without it, given the default model's "
+           "other groups. Alone: the group added on its own to season-only. Averaged over horizons and both "
+           "test seasons. The default model leaves out groups that did not lower the error.\n",
+           "| Group | US gain | US alone | UT gain | CA gain | In default model? |", "|---|---|---|---|---|---|"]
+    for g in s["groups"]:
+        if "lift" not in g:
+            continue
+        L = g["lift"]
+        md.append(f"| {g['name']} | {L['US (all states)']['drop_one_pct']:+.1f}% | {L['US (all states)']['add_one_pct']:+.1f}% | "
+                  f"{L['UT']['drop_one_pct']:+.1f}% | {L['CA']['drop_one_pct']:+.1f}% | {'no (experimental)' if g['experimental'] else 'yes'} |")
+    (config.REPORTS / "model_scores.md").write_text("\n".join(md) + "\n")
+    print("  reports/model_scores.md written")
 
 
 def staffing_defaults() -> dict:
@@ -239,11 +384,12 @@ def main() -> None:
     _write("hospitals.json", {"generated_at": GENERATED, "hospitals": hospitals()})
     _write("forecast_state.json", forecast_state())
     _write("scores.json", scores())
-    _write("drivers.json", {"generated_at": GENERATED, "groups": [g["id"] for g in FACTOR_GROUPS],
-                            "states": {}, "note": "Filled in Phase 2."})
+    _write("drivers.json", drivers_file())
     _write("outreach.json", {"generated_at": GENERATED, "triggers": {"virus": [], "smoke": []},
                              "note": "Filled in Phase 3. Rows are places and groups, never people."})
     _write("staffing_defaults.json", staffing_defaults())
+    if _model_ready():
+        model_report()
 
 
 if __name__ == "__main__":

@@ -65,7 +65,7 @@ P0 = must ship Friday. P1 = ship if P0 is solid by Thursday evening. P2 = mentio
    - economy
    - community risk multiplier
 
-   Switching a group loads the pre-trained model for that combination of groups. It shows the new forecast and its held-out accuracy. Simple mode shows the groups; expert mode lists each signal.
+   Switching a group loads the pre-trained model for that combination of groups (128 versions). It shows the new forecast and its held-out accuracy. Simple mode shows the groups; expert mode lists each signal.
 4. **What's driving it.** A stacked bar showing how much each factor group adds to this week's forecast.
 5. **Preventable surge alert (B).** Two triggers share one outreach list with the reasons shown and a CSV export.
    - **Virus trigger (weekly):** expected respiratory admissions for seniors 65+ and children under 5 over the next 1–3 weeks. The wastewater lead and the vaccination gap explain it. Areas are ranked by risk multiplier × expected surge.
@@ -137,7 +137,7 @@ All free; full details and dataset IDs are in Daentra Hackathon National Data Pa
   - HSA-level ER % for local detail.
 - **Baselines:** "same week last year" and "this week carries forward". The memo leads with how much we beat these.
 - **Model:** gradient-boosted trees (LightGBM), one per horizon, with quantile outputs for the range. Per-feature contributions (SHAP) are summed by group for "what's driving it".
-- **Toggles:** one model per combination of the 8 groups, 256 in all, each with its held-out score saved. Toggle versions predict one target (respiratory admissions per 100k) with the best-guess forecast only; the range and other targets come from the full model. Small tabular data, so training should take minutes. If time runs short, fall back to all groups, all-but-one (8) and baseline only (10 models).
+- **Toggles:** one model per combination of the groups, 128 in all (season and calendar always on), each with its held-out score saved. Toggle versions predict one target (respiratory admissions per 100k) with the best-guess forecast only; the range and other targets come from the full model. Small tabular data, so training should take minutes. If time runs short, fall back to all groups, all-but-one (8) and baseline only (10 models).
 - **Training window:** from Oct 2022, when ER and wastewater data begin. 2020–22 is dropped as a COVID anomaly.
 - **Validation:** rolling-origin backtest with each signal delayed by its publication lag, retrained monthly. Future weather = the forecast as issued on that date, never the actual weather. Test seasons: 2024–25 (main) and 2025–26 (second test and replay).
 - **Local downscaling:**
@@ -165,7 +165,7 @@ All free; full details and dataset IDs are in Daentra Hackathon National Data Pa
 | When | Pipeline / model | App | Story |
 |---|---|---|---|
 | Thu morning | Fetch and clean NHSN, NSSP, wastewater, hospitals; baselines | Scaffold app, map with hospital columns, hospital picker | Confirm demo region and team roles |
-| Thu afternoon | Weather, vaccination, nursing home, claims, risk multiplier features; train all groups and the 256 versions | Forecast panel, toggles, what's driving it | – |
+| Thu afternoon | Weather, vaccination, nursing home, claims, risk multiplier features; train all groups and the 128 versions | Forecast panel, toggles, what's driving it | – |
 | Thu evening | Export JSON; downscale to HSA and hospital; B scoring | Role views, staffing and dollars, outreach list, replay | **Checkpoint:** P0 working end to end? Start P1 only if yes |
 | Fri morning (by ~10am) | Freeze numbers | Methods page, polish, deploy to Pages | Memo, Loom, make repo public |
 | Fri noon | – | – | **Submit** |
@@ -192,7 +192,7 @@ For the two-minute Loom and Saturday's live demo:
 ## Risks
 | Risk | Plan |
 |---|---|
-| Not enough time for 256 models plus 3D | Fall back to 10 models; 2D map first, 3D on top |
+| Not enough time for 128 models plus 3D | Fall back to 10 models; 2D map first, 3D on top |
 | The 2024 reporting gap distorts training | Use percent fields; flag those months; test with and without them |
 | Snow or other groups show no lift | Mark as experimental; keep them as scenarios. Showing that honestly is a strength |
 | Area ≠ my hospital | On-screen caveat; calibration with the hospital's own census is on the roadmap |

@@ -31,5 +31,9 @@ Downloads are cached in `data/raw/` for a day (CMS files for a week); delete a f
 - `local.py`: CDC ER visit share by area (Health Service Area) and the county → area lookup
 - `geocode.py`: street-address coordinates and county codes for every hospital
 - `run_all.py`: runs every step in order
+- `weather.py`: past weather per state from Open-Meteo (population-weighted points)
+- `nursing_homes.py`: CMS daily nursing home staffing → state-week, with each quarter's release date
+- `features.py`: signals for each factor group, and their publication lags
+- `model.py`: LightGBM model, fair monthly-retrain backtest, 128 toggle versions, live forecast with range, drivers
 - `evaluate.py`: the two baselines and the fair-backtest scoring every model uses
 - `export.py`: writes the app's data files (shapes in `docs/DATA_CONTRACT.md`)
