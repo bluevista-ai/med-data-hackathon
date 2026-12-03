@@ -53,6 +53,8 @@ def build(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
               .groupby(["state_name", "week"], as_index=False).mean())
 
     counties = df[~state_rows & df["hsa_nci_id"].notna()].copy()
+    # NSSP drops the leading zero (e.g. "6037" for Los Angeles); pad to 5 digits.
+    counties["fips"] = counties["fips"].astype(str).str.split(".").str[0].str.zfill(5)
     latest = counties[counties.week == counties.week.max()]
     county_hsa = (latest[["fips", "county", "geography", "hsa_nci_id", "hsa", "hsa_counties"]]
                   .rename(columns={"geography": "state_name", "hsa": "hsa_name"})

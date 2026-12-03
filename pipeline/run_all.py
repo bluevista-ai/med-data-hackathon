@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 
-from . import evaluate, export, features, geocode, local, model, nursing_homes, targets, weather
+from . import areas, evaluate, export, features, geocode, local, model, nursing_homes, targets, weather
 
 STEPS = [
     ("Hospital data targets", targets.main),
@@ -21,6 +21,7 @@ STEPS = [
     ("Factor group features", features.main),
     ("Model, backtest and 128 toggle versions", model.main),
     ("App data files and model report", export.main),
+    ("Area and hospital forecasts, outreach triggers", areas.main),
 ]
 
 

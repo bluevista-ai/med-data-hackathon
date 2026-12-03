@@ -296,6 +296,41 @@ Done: steps 5, 6, 9, 12, 14. **Phase 1 is complete.**
 
 ---
 
+### Phase 3 status (2026-12-03)
+**Done** (`pipeline/areas.py`), with the role views in the app.
+- **County risk multiplier:** COPD, asthma, diabetes, heart disease (PLACES), plus 65+, poverty, uninsured and no car (SVI), combined into about 0.75–1.35, with its top reasons.
+- **Area forecasts for 945 CDC areas:** the state forecast × the area's ER respiratory share relative to its state (clipped 0.5–2). Also fixed: NSSP county codes lacked their leading zero, which had dropped California.
+- **Hospital numbers:**
+  - beds from the 2024 CMS cost reports (5,078 hospitals)
+  - share of the area's beds
+  - weekly respiratory admissions
+  - extra occupied beds from the state occupancy forecast
+  - respiratory ER visits from the CMS ER volume band (midpoint, assumed)
+- **Virus trigger:** expected 65+ and under-5 respiratory admissions over 3 weeks by county, using:
+  - the state's age-group rates from the last 4 weeks
+  - under-5 population assumed as 5/18 of under-18
+  - the state vaccination gap and rising wastewater as reasons
+
+  Sorted by count or by rate per 1,000. Utah and California list every county; other states their top 25. CSV export includes zip codes.
+- **Smoke and bad-air trigger:** AirNow's free next-day AQI forecast (no key). Counties at AQI 101+ are ranked by asthma and COPD burden. **Today nothing fires (national max forecast AQI 90).** Not yet validated against outcomes: marked experimental.
+- **Staffing defaults:**
+  - California Title 22 ratios
+  - BLS 2024 median RN pay ($45/hour)
+  - overtime at 1.5×
+  - SIA/NATHO 2025 travel-nurse bill rate ($90.54/hour)
+  - late coverage assumed half overtime, half agency
+
+  All editable in the app.
+- **App:**
+  - staffing view (beds → RN shifts → book-now vs react-late cost)
+  - population health view (outreach list, sort, my-area filter, CSV, smoke status)
+  - executive summary
+  - area forecast on the hospital card
+  - map columns scaled by area
+- **Not done:**
+  - A smoke backtest (needs a past smoke example for the demo).
+  - The area forecast isn't validated, because there's no public area-level admissions data. It's labeled estimated.
+
 ## Phase 4 – App features (P0)
 Built alongside Phases 1–3, against the data contract.
 - [ ] **Forecast panel:** 1–3 week forecast with its range, last year, both baselines, and units (ED, ICU, adult, pediatric) where the data has them.

@@ -103,3 +103,65 @@ export interface DriversFile {
   units: Record<TargetId, string>
   states: Record<string, Partial<Record<TargetId, Record<string, Record<string, number | null>>>>>
 }
+
+export interface AreaForecast {
+  name: string
+  state: string
+  counties: string[]
+  pop: number | null
+  risk_multiplier: number | null
+  local_factor: number | null
+  latest: number | null
+  forecast: (number | null)[]
+  p10: (number | null)[]
+  p90: (number | null)[]
+  label: Label
+}
+export interface AreaFile { generated_at: string; note: string; areas: Record<string, AreaForecast> }
+
+export interface HospitalNumbers {
+  beds?: number | null
+  share_of_area_beds?: number | null
+  ed_volume_band?: string | null
+  resp_adm_week?: (number | null)[]
+  resp_adm_week_latest?: number | null
+  occ_pct?: (number | null)[]
+  occ_pct_latest?: number | null
+  extra_beds?: (number | null)[]
+  resp_er_visits_week?: number | null
+}
+export interface HospitalForecastFile { generated_at: string; note: string; hospitals: Record<string, HospitalNumbers> }
+
+export interface OutreachRow {
+  rank: number
+  hsa_id: string
+  area: string | null
+  state: string
+  county: string
+  fips: string
+  zips: string[]
+  groups: Record<string, number | null>
+  expected_admissions_3wk?: number | null
+  per_1000?: number | null
+  risk_multiplier: number | null
+  reasons: string[]
+  trigger: string
+  active: boolean
+  score: number
+  label: Label
+}
+export interface OutreachFile {
+  generated_at: string
+  virus_note: string
+  smoke: { source: string | null; areas_forecast: number; threshold_aqi: number; max_aqi?: number; note: string }
+  triggers: { virus: OutreachRow[]; smoke: OutreachRow[] }
+}
+
+export interface StaffingDefaults {
+  patients_per_rn: Record<string, number>
+  shift_hours: number
+  hourly_rate_usd: Record<string, number | null>
+  late_mix: Record<string, number>
+  sources: Record<string, string>
+  note: string
+}

@@ -1,6 +1,6 @@
 # Model scores
 
-Generated 2026-12-03T19:22:51+00:00 by `python -m pipeline.export`.
+Generated 2026-12-03T19:32:30+00:00 by `python -m pipeline.export`.
 
 Mean absolute error on the held-out seasons, using only data published by each forecast date, retrained monthly. "Better baseline" is the lower of carry-forward and same-week-last-year. Improvement = how much lower the model's error is.
 

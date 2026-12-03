@@ -3,7 +3,7 @@ import DeckGL from '@deck.gl/react'
 import { ColumnLayer } from '@deck.gl/layers'
 import { Map } from 'react-map-gl/maplibre'
 import 'maplibre-gl/dist/maplibre-gl.css'
-import type { ForecastFile, Hospital, TargetId } from './types'
+import type { AreaFile, ForecastFile, Hospital, TargetId } from './types'
 
 // Free basemap, no key needed.
 const BASEMAP = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
@@ -33,6 +33,7 @@ interface Props {
   viewState: ViewState
   onViewState: (v: ViewState) => void
   override?: Record<string, number> | null // toggle version's forecast by state
+  areas?: AreaFile | null
 }
 
 // Surge level from forecast vs the same week last year.
@@ -58,6 +59,9 @@ export default function MapView(p: Props) {
     return out
   }, [p.forecast, p.target, p.horizon, p.override])
 
+  const local = (h: Hospital) =>
+    p.target === 'resp_adm_per100k' && h.hsa_id ? p.areas?.areas[h.hsa_id]?.local_factor ?? 1 : 1
+
   const data = useMemo(() => p.hospitals.filter((h) => h.lat !== null && h.lon !== null), [p.hospitals])
   const scale = p.target === 'resp_adm_per100k' ? 6000 : 900
 
@@ -71,10 +75,11 @@ export default function MapView(p: Props) {
     elevationScale: Math.min(4, Math.max(0.05, 2 ** (6 - p.viewState.zoom))),
     pickable: true,
     getPosition: (h) => [h.lon as number, h.lat as number],
-    getElevation: (h) => (byState[h.state]?.value ?? 0) * scale,
+    // Respiratory admissions are scaled to each hospital's area (local ER trend).
+    getElevation: (h) => (byState[h.state]?.value ?? 0) * scale * local(h),
     getFillColor: (h) =>
       h.id === p.selectedId ? [255, 255, 255] : surgeColor(byState[h.state]?.ratio ?? null),
-    updateTriggers: { getElevation: [byState, scale], getFillColor: [byState, p.selectedId] },
+    updateTriggers: { getElevation: [byState, scale, p.areas], getFillColor: [byState, p.selectedId] },
     onClick: (info) => info.object && p.onSelect(info.object),
   })
 

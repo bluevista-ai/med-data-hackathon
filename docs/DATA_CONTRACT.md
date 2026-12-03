@@ -17,9 +17,10 @@ Status column: **real** = built from real data now; **starter** = real shape, pl
 | `forecast_state.json` | real (model forecast, range, replay) | `pipeline/model.py` + `export.py` |
 | `scores.json` | real (128 toggle versions, group lift) | `model.py` + `export.py` |
 | `drivers.json` | real | `model.py` + `export.py` |
-| `forecast_area.json` | not yet written | Phase 3 |
-| `outreach.json` | empty | Phase 3 |
-| `staffing_defaults.json` | starter (ratios sourced, rates TBD) | `export.py` → Phase 3 |
+| `forecast_area.json` | real (estimated) | `pipeline/areas.py` |
+| `hospital_forecast.json` | real (estimated) | `pipeline/areas.py` |
+| `outreach.json` | real (estimated) | `pipeline/areas.py` |
+| `staffing_defaults.json` | real (sourced assumptions) | `export.py` |
 
 ---
 
@@ -118,24 +119,46 @@ Horizon `h` is the week ending `issued_for_week + h weeks`. Because data lags a 
 ```
 Each group's push on the full model's forecast (SHAP contributions summed by group). For respiratory admissions the model predicts a log change, so pushes are shown as % change from the latest week (they roughly add up). For occupancy, they're percentage points and add up exactly.
 
-## forecast_area.json (Phase 3)
-Same shape as `forecast_state.json`, keyed by CDC Health Service Area (`hsa_nci_id`). Each area also has `name`, `state`, `counties` (FIPS list), `risk_multiplier` and `label: "estimated"`.
+## forecast_area.json
+Keyed by CDC Health Service Area (`hsa_nci_id`). Main target only (respiratory admissions per 100k).
+```json
+{ "generated_at": "...", "target": "resp_adm_per100k", "horizons": [1, 2, 3], "note": "...",
+  "areas": { "708": { "name": "Salt Lake (Salt Lake City), UT - Tooele, UT", "state": "UT",
+                      "counties": ["49035", "..."], "pop": 1500000, "risk_multiplier": 0.85,
+                      "local_factor": 1.11, "latest": 7.13, "forecast": [9.7, 13.1, 16.7],
+                      "p10": ["..."], "p90": ["..."], "label": "estimated" } } }
+```
+Area value = state forecast x `local_factor` (the area's ER respiratory share / its state's, clipped 0.5-2).
 
-## outreach.json (Phase 3)
-Rows are **places and groups, never people**.
+## hospital_forecast.json
+Keyed by CMS ID. All estimated.
+```json
+{ "generated_at": "...", "label": "estimated", "horizons": [1, 2, 3], "note": "...",
+  "hospitals": { "460010": { "beds": 486, "share_of_area_beds": 0.166, "ed_volume_band": "very high",
+      "resp_adm_week_latest": 16.4, "resp_adm_week": [22.3, 30.1, 38.6],
+      "occ_pct_latest": 64.8, "occ_pct": [68.5, 67.2, 62.0], "extra_beds": [18.0, 11.8, -13.4],
+      "resp_er_visits_week": 70 } } }
+```
+
+## outreach.json
+Rows are **places and groups, never people**. One row per county.
 ```json
 {
-  "generated_at": "...",
+  "generated_at": "...", "virus_note": "...",
+  "smoke": { "source": "AirNow reportingarea.dat URL", "areas_forecast": 2000, "threshold_aqi": 101, "max_aqi": 90, "note": "..." },
   "triggers": {
-    "virus": [ { "rank": 1, "hsa_id": "...", "area": "San Juan County, UT", "counties": ["49037"],
-                 "zips": ["84511", "84512"], "group": "Adults 65+",
-                 "reasons": ["High COPD rate", "Low flu vaccination"],
-                 "trigger": "Flu rising in wastewater; surge expected in 2 weeks",
-                 "score": 0.87, "label": "estimated" } ],
-    "smoke": [ "same row shape; daily" ]
+    "virus": [ { "rank": 1, "hsa_id": "970", "area": "San Juan, UT", "state": "UT", "county": "San Juan County, UT",
+                 "fips": "49037", "zips": ["84511", "84512"],
+                 "groups": { "Adults 65+": 6.3, "Children under 5": 2.7 },
+                 "expected_admissions_3wk": 9.0, "per_1000": 1.14, "risk_multiplier": 1.13,
+                 "reasons": ["Many older adults", "Flu/RSV rising in UT wastewater"],
+                 "trigger": "Surge expected: area forecast up 83% in 2 weeks", "active": true,
+                 "score": 10.2, "label": "estimated" } ],
+    "smoke": [ "same row shape; groups = {\"Adults with asthma or COPD\": n}; daily" ]
   }
 }
 ```
+Utah and California list every county; other states their top 25.
 
 ## staffing_defaults.json
 ```json
@@ -144,7 +167,9 @@ Rows are **places and groups, never people**.
   "label": "assumed",
   "patients_per_rn": { "icu": 2, "med_surg": 5, "pediatrics": 4, "ed": 4 },
   "shift_hours": 12,
-  "hourly_rate_usd": { "staff_rn": null, "overtime_rn": null, "agency_rn": null },
-  "sources": { "patients_per_rn": "California Code of Regulations, Title 22, Section 70217", "hourly_rate_usd": "TBD" }
+  "hourly_rate_usd": { "staff_rn": 45.00, "overtime_rn": 67.50, "agency_rn": 90.54 },
+  "late_mix": { "overtime_rn": 0.5, "agency_rn": 0.5 },
+  "sources": { "patients_per_rn": "California Title 22, Section 70217", "staff_rn": "BLS OOH 2024 median",
+               "overtime_rn": "1.5x staff (FLSA)", "agency_rn": "SIA/NATHO 2025 aggregate bill rate", "late_mix": "assumption" }
 }
 ```

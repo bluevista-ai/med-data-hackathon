@@ -4,8 +4,9 @@ import ForecastChart from './ForecastChart'
 import HospitalPicker from './HospitalPicker'
 import Drivers from './Drivers'
 import TrackRecord from './TrackRecord'
+import { ExecutiveView, OutreachView, StaffingView } from './RoleViews'
 import { useJson } from './data'
-import type { DriversFile, ForecastFile, ForecastPoint, Hospital, Role, ScoresFile, TargetId } from './types'
+import type { AreaFile, DriversFile, ForecastFile, ForecastPoint, Hospital, HospitalForecastFile, OutreachFile, Role, ScoresFile, StaffingDefaults, TargetId } from './types'
 
 const ROLES: Record<Role, string> = {
   staffing: 'Staffing lead',
@@ -18,6 +19,10 @@ export default function App() {
   const forecast = useJson<ForecastFile>('forecast_state.json')
   const scores = useJson<ScoresFile>('scores.json')
   const drivers = useJson<DriversFile>('drivers.json')
+  const areas = useJson<AreaFile>('forecast_area.json')
+  const hospNums = useJson<HospitalForecastFile>('hospital_forecast.json')
+  const outreach = useJson<OutreachFile>('outreach.json')
+  const staffing = useJson<StaffingDefaults>('staffing_defaults.json')
 
   // The claimed hospital and role live in the page address, so links are shareable.
   const params = new URLSearchParams(window.location.search)
@@ -61,6 +66,8 @@ export default function App() {
   const sf = forecast.data?.states[stateCode]
   const unit = forecast.data?.targets[target].unit ?? ''
   const groups = scores.data?.groups ?? []
+  const area = selected?.hsa_id ? areas.data?.areas[selected.hsa_id] : undefined
+  const nums = selected ? hospNums.data?.hospitals[selected.id] : undefined
   // Experimental groups start switched off; the default model leaves them out.
   const defaultOn = (id: string) => groups.find((g) => g.id === id)?.default_on ?? true
   const isOn = (id: string, always?: boolean) => always || (toggles[id] ?? defaultOn(id))
@@ -176,6 +183,7 @@ export default function App() {
           viewState={view}
           onViewState={setView}
           override={override}
+          areas={areas.data}
         />
         <div className="mapcontrols">
           <button onClick={() => fly('US')}>US</button>
@@ -205,10 +213,13 @@ export default function App() {
               {selected.rating !== null && <> · {selected.rating}★ CMS rating</>}
             </div>
             <div className="muted">Area: {selected.hsa_name ?? 'not covered by CDC ER data'}</div>
-            <div className="muted">
-              Showing the {stateCode} state forecast for now; area and hospital forecasts arrive in Phase 3.
-              {selected.coord_quality === 'zip_center' && ' Map position is the zip code center.'}
-            </div>
+            {area && area.forecast[horizon - 1] !== null && (
+              <div>
+                Area forecast: <b>{area.latest?.toFixed(1)} → {area.forecast[horizon - 1]?.toFixed(1)}</b> per 100k in {horizon} wk
+                <span className="muted"> (state forecast × local ER trend {area.local_factor}; risk ×{area.risk_multiplier})</span> <span className="lbl est">estimated</span>
+              </div>
+            )}
+            {selected.coord_quality === 'zip_center' && <div className="muted">Map position is the zip code center.</div>}
           </div>
         )}
         <div className="tabs">
@@ -269,11 +280,9 @@ export default function App() {
         ) : (
           <p className="muted">Loading…</p>
         )}
-        <div className="placeholder">
-          {role === 'staffing' && 'Staffing view (extra beds → RN shifts → cost) arrives in Phase 3.'}
-          {role === 'population' && 'Outreach list (places and groups, never people) arrives in Phase 3.'}
-          {role === 'executive' && 'Executive summary arrives in Phase 3.'}
-        </div>
+        {role === 'staffing' && <StaffingView h={selected} nums={nums} area={area} defaults={staffing.data} horizon={horizon} />}
+        {role === 'population' && <OutreachView o={outreach.data} state={stateCode} hsaId={selected?.hsa_id ?? null} />}
+        {role === 'executive' && <ExecutiveView h={selected} nums={nums} area={area} o={outreach.data} defaults={staffing.data} horizon={horizon} stateCode={stateCode} />}
       </aside>
     </div>
   )

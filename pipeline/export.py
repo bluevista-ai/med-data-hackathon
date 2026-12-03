@@ -367,14 +367,23 @@ def staffing_defaults() -> dict:
     return {
         "generated_at": GENERATED,
         "label": "assumed",
-        "note": "Editable in the app. Ratios are California's legal minimum staffing ratios "
-                "(Title 22), used as a conservative default; rates still need sources.",
+        "note": ("Editable in the app. Ratios are California's legal minimum nurse staffing ratios (a "
+                 "conservative default); pay rates are national averages. Real hospitals should enter their own."),
         "patients_per_rn": {"icu": 2, "med_surg": 5, "pediatrics": 4, "ed": 4},
         "shift_hours": 12,
-        "hourly_rate_usd": {"staff_rn": None, "overtime_rn": None, "agency_rn": None},
+        "hourly_rate_usd": {"staff_rn": 45.00, "overtime_rn": 67.50, "agency_rn": 90.54},
+        # When a surge is caught late, extra shifts are covered by overtime and
+        # last-minute agency staff instead of planned straight-time shifts.
+        "late_mix": {"overtime_rn": 0.5, "agency_rn": 0.5},
         "sources": {
             "patients_per_rn": "California Code of Regulations, Title 22, Section 70217",
-            "hourly_rate_usd": "TBD",
+            "staff_rn": "BLS Occupational Outlook Handbook, registered nurses, 2024 median pay $45.00/hour "
+                        "(https://www.bls.gov/ooh/healthcare/registered-nurses.htm)",
+            "overtime_rn": "1.5x staff rate (Fair Labor Standards Act overtime)",
+            "agency_rn": "SIA/NATHO Travel Nurse Benchmarking Survey 2026: 2025 aggregate bill rate $90.54/hour "
+                         "(https://www.staffingindustry.com/research/research-reports/healthcare/"
+                         "sia-natho-travel-nurse-benchmarking-survey-selected-findings-2026)",
+            "late_mix": "Assumption: half overtime, half agency",
         },
     }
 
