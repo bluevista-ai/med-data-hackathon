@@ -195,7 +195,7 @@ Done: steps 1, 2, 3, 4, 7, 8, 10, 11, 13.
 Done: steps 5, 6, 9, 12, 14. **Phase 1 is complete.**
 - **Local ER data:** 949 areas from 3,141 counties, Oct 2022 to Nov 2026. Utah has 10 areas (San Juan County is its own). About 29% of area-weeks have no ER value. `county_hsa.parquet` is the county → area lookup used everywhere.
 - **Geocoding:** the Census batch geocoder matched 4,646 of 5,435 hospitals (85%) to a street address in about 25 seconds. 753 fall back to their zip code's center; 36 have no position (not on the map, but still searchable).
-- **Area links:** every hospital is linked to its CDC area by the geocoder's county code, else by county name. 77 aren't linked: 59 in Puerto Rico and 6 in other territories, which CDC ER data doesn't cover, plus 12 stragglers.
+- **Area links:** every hospital is linked to its CDC area by the geocoder's county code, else by county name. 77 aren't linked: 59 in Puerto Rico and 5 in other territories, which CDC ER data doesn't cover, plus 13 stragglers.
 - **Runner:** `python -m pipeline.run_all` runs the whole pipeline in seconds once downloads are cached.
 - **App:**
   - Hospital search by name, city, county, state or CMS ID.
