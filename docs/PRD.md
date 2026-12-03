@@ -170,7 +170,7 @@ All free; full details and dataset IDs are in Daentra Hackathon National Data Pa
 | Fri morning (by ~10am) | Freeze numbers | Methods page, polish, deploy to Pages | Memo, Loom, make repo public |
 | Fri noon | – | – | **Submit** |
 
-The whole team owns everything (decided 2026-12-03). Nobody has a fixed area. To avoid two people doing the same task, claim each task before starting it (e.g. GitHub issues) and use small pull requests.
+The whole team owns everything (decided 2026-12-03). Nobody has a fixed area. To avoid two people doing the same task, say what you're taking in the team chat before starting it, and use small pull requests.
 
 ## Demo script
 For the two-minute Loom and Saturday's live demo:

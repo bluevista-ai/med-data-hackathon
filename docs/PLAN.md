@@ -27,7 +27,7 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
 - **Branches:**
   - This work lives on the `boston` branch, so it can't conflict with anything on `main`. Merge `main` into `boston` whenever `main` changes.
   - Open a PR into `main` once Phase 1 works.
-- **Whole team owns everything.** Claim a task (GitHub issue or a message in the team chat) before starting it, and keep pull requests small.
+- **Whole team owns everything.** Say what you're taking in the team chat before starting it, and keep pull requests small.
 - **The repo goes public Friday morning.** Never commit keys, tokens or `.env` files. Raw data stays out of git (`data/raw/` is ignored).
 - **Data rules:**
   - Model percentages and per-hospital rates, never raw counts.
@@ -38,7 +38,7 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
 ## Phases at a glance
 | Phase | What | When (target) | Done when |
 |---|---|---|---|
-| 0 | Setup and team admin | Thu morning, ~1 hour | Repo skeleton, issues, Prelint, submitter named |
+| 0 | Setup and team admin | Done | Skeleton and Prelint done; submission admin handled by the team |
 | **1a** | **Critical path: hospital data, baselines, data spec, map shell** | **Thu by ~2pm** | **Baseline scores for all states; app shell reads placeholder files** |
 | 1b | Local ER data, hospital list with coordinates, pickers, deploy | Thu afternoon | Every hospital on the map; picker works |
 | 2 | Factor groups and the real model | Thu ~2pm–7pm | Model beats baselines; the 256 toggle versions are scored |
@@ -54,10 +54,9 @@ Written 2026-12-03; updated the same day after Boston's review (see Decisions fr
 ## Phase 0 – Setup and team admin
 - [x] **Prelint** connected to the repo (Boston, 2026-12-03).
 - [x] Organizers' `DaentraHackathon` account added to the repo.
-- [ ] **Name the submitter.** One person registers as team leader. Check Discord for the submission channel (likely Devpost).
-- [ ] **Repo skeleton** on `boston`: `pipeline/`, `app/`, `docs/`, `data/`, `.gitignore`. *(Done in the first commit on this branch.)*
-- [ ] **Turn the P0 features and the Phase 1–3 tasks into GitHub issues** so people can claim them.
-- [ ] Everyone clones the repo and checks out `boston`.
+- [x] **Repo skeleton** on `boston`: `pipeline/`, `app/`, `docs/`, `data/`, `.gitignore`.
+- [x] **Submission admin** (team leader, Discord, submission link): the team handles it (Boston, 2026-12-03).
+- No GitHub issues; the team coordinates directly.
 
 ---
 
