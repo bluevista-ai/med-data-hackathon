@@ -1,0 +1,149 @@
+<!DOCTYPE html><html><head><meta charset='utf-8'><title>Upstream memo</title><style>@page{size:Letter;margin:0.5in 0.55in}body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;font-size:9.2pt;line-height:1.34;color:#1d2433}
+h1{font-size:15pt;color:#0f3d73;margin:0 0 3px}h2{font-size:10.5pt;color:#0f3d73;border-bottom:1px solid #d9e1ec;padding-bottom:2px;margin:10px 0 3px}
+p{margin:3px 0}ul{margin:2px 0;padding-left:16px}li{margin:1px 0}a{color:#1b5fae;text-decoration:none}
+table{border-collapse:collapse;width:100%;margin:4px 0;font-size:8.5pt}th,td{text-align:left;padding:2px 5px;border-bottom:1px solid #e3e8ef;vertical-align:top}th{background:#f3f6fa}
+code{font-size:8.2pt;background:#f3f6fa;padding:0 2px;border-radius:3px}table{break-inside:avoid}h2{break-after:avoid}</style></head><body><h1>Upstream: a 1–3 week hospital surge forecast from free public data</h1>
+<p><strong>Team:</strong> BlueVista · <strong>Daentra Healthcare Hackathon</strong> · December 2026</p>
+<p><strong>Live site:</strong> https://bluevista-ai.github.io/med-data-hackathon/ · <strong>Repo:</strong> https://github.com/bluevista-ai/med-data-hackathon · <strong>Loom:</strong> <em>link to add</em></p>
+<h2>What we made</h2>
+<p>Upstream is an early-warning dashboard for a hospital network. The demo simulates <strong>Intermountain Health</strong> with five real hospitals (Murray, Provo and St. George, UT; Wheat Ridge, CO; Billings, MT). A network admin sees which hospitals are heading into a surge; each hospital admin sees:</p>
+<ul>
+<li><strong>The forecast:</strong> respiratory admissions and bed occupancy 1–3 weeks ahead, with a likely range, from a real model.</li>
+<li><strong>Staffing:</strong> a nurse schedule where shifts short of the forecast's need show red. Float and travel nurses can be dragged in, with the cost of booking now vs covering late.</li>
+<li><strong>Outreach:</strong> high-risk patients to reach before a flu/RSV surge or a bad-air day, with a friendly text or email preview and a simulated send.</li>
+<li><strong>Why:</strong> what's driving the forecast, and how each data source affects its accuracy.</li>
+</ul>
+<p><strong>Real vs simulated:</strong> everything public is real: forecasts, hospitals, beds, ER volume, areas and their health rates. Patients and nurse rosters are simulated (labeled in the app), standing in for the hospital's own EHR and staffing system. The same engine also covers all 5,435 US hospitals in an "explore" mode.</p>
+<p>It answers Track 1, problem 2 ("Anticipate changes in demand for care"), with problem 1 ("communities whose needs may be overlooked") as its outreach layer.</p>
+<p><strong>Who uses it:</strong></p>
+<ul>
+<li><strong>The staffing and capacity lead</strong> (primary). Schedules are set 4–6 weeks out, and a surge caught late is covered at premium rates.</li>
+<li><strong>The population health team:</strong> where to focus outreach this week.</li>
+<li><strong>Executives:</strong> a one-screen summary and a copyable Monday briefing.</li>
+</ul>
+<h2>The "unexpected data" and what it adds</h2>
+<p>Public signals see surges before hospitals fill. Our model combines eight groups of free data (sources below) and <strong>measures what each one adds</strong> on held-out seasons. Users can switch any group off and see a separately trained model's forecast and accuracy (128 versions).</p>
+<ul>
+<li><strong>Wastewater + ER visits</strong> is the clear win: 6.5% lower error nationally when included.</li>
+<li><strong>Weather</strong> helps a little (+1.6%).</li>
+<li><strong>Air quality, unemployment claims and community risk</strong> are within ±1% (noise).</li>
+<li><strong>Flu vaccination and nursing home staffing</strong> made forecasts slightly worse, so they are off by default and marked experimental. We show this rather than hide it.</li>
+</ul>
+<h2>Results: model vs simple baselines</h2>
+<p><strong>Test:</strong> two flu seasons the model never trained on (2024–25 and 2025–26). We stepped through them week by week, retraining monthly, and every signal was delayed by its real publication lag, so each forecast used only what had been published by then.</p>
+<p><strong>Baselines:</strong> "carry forward" (the latest value) and "same week last year". The table compares against the better of the two.</p>
+<p><strong>Respiratory admissions per 100k: mean absolute error, model vs better baseline (lower is better)</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>2024–25, 1 / 2 / 3 weeks ahead</th>
+<th>2025–26, 1 / 2 / 3 weeks ahead</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>All states</td>
+<td>2.58 vs 3.70 · 3.38 vs 4.85 · 4.05 vs 4.85 (<strong>16–30% better</strong>)</td>
+<td>1.37 vs 2.22 · 1.73 vs 2.97 · 2.07 vs 3.55 (<strong>38–42% better</strong>)</td>
+</tr>
+<tr>
+<td>Utah</td>
+<td>1.56 vs 2.41 · 2.10 vs 3.24 · 2.63 vs 3.84 (<strong>32–35%</strong>)</td>
+<td>0.82 vs 1.17 · 1.04 vs 1.48 · 1.16 vs 1.72 (<strong>30–33%</strong>)</td>
+</tr>
+<tr>
+<td>California</td>
+<td>1.29 vs 2.05 · 1.72 vs 2.48 · 2.01 vs 2.48 (<strong>19–37%</strong>)</td>
+<td>0.47 vs 0.94 · 0.65 vs 1.30 · 0.98 vs 1.68 (<strong>42–51%</strong>)</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Bed and ICU occupancy</strong> are harder to forecast, because they move slowly:</p>
+<ul>
+<li><strong>Nationally:</strong> 15–27% better at 1–2 weeks; 2–18% at 3 weeks.</li>
+<li><strong>Utah and California:</strong> mostly smaller gains.</li>
+<li><strong>California bed occupancy at 3 weeks:</strong> worse than "same week last year" (−18% in 2024–25, +1% in 2025–26).</li>
+</ul>
+<p>Full tables: <code>reports/model_scores.md</code>.</p>
+<h2>Data (all free, no keys)</h2>
+<table>
+<thead>
+<tr>
+<th>Group</th>
+<th>Source (dataset ID)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Target</td>
+<td>CDC NHSN Weekly Hospital Respiratory Data (<code>ua7e-t2fy</code>, <code>mpgq-jmmr</code>), 51 states, weekly</td>
+</tr>
+<tr>
+<td>Viruses</td>
+<td>CDC NWSS wastewater (<code>atcp-73re</code>, ~1,770 sites), measles wastewater (<code>akvg-8vrb</code>), NSSP ER visits (<code>rdmq-nq56</code>, ~950 areas)</td>
+</tr>
+<tr>
+<td>Weather</td>
+<td>Open-Meteo historical archive, 61 population-weighted points</td>
+</tr>
+<tr>
+<td>Air</td>
+<td>EPA AQS daily county AQI; AirNow next-day AQI forecasts</td>
+</tr>
+<tr>
+<td>Protection</td>
+<td>CDC flu vaccination coverage (<code>vh55-3he6</code>)</td>
+</tr>
+<tr>
+<td>Discharge pressure</td>
+<td>CMS Payroll-Based Journal daily nursing home staffing (16 quarters)</td>
+</tr>
+<tr>
+<td>Economy</td>
+<td>US Department of Labor weekly unemployment claims (ar539)</td>
+</tr>
+<tr>
+<td>Community risk</td>
+<td>CDC PLACES county estimates (<code>swc5-untb</code>); CDC/ATSDR SVI 2022</td>
+</tr>
+<tr>
+<td>Hospitals and maps</td>
+<td>CMS Hospital General Information (<code>xubh-q36u</code>), 2024 cost reports, ER volume (<code>yv7e-xc69</code>); Census geocoder, gazetteer, county shapes, zip-county file; NOAA HMS smoke plumes; RainViewer radar; NWS alerts</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Data rules:</strong></p>
+<ul>
+<li><strong>Training window:</strong> October 2022 onward, when ER and wastewater data begin. 2020–22 is left out as a COVID anomaly.</li>
+<li><strong>Reporting gap:</strong> hospital reporting was voluntary May–Oct 2024, so we model rates and leave those weeks out.</li>
+<li><strong>Nursing home data</strong> is used only after each quarter's real release date.</li>
+</ul>
+<h2>Model</h2>
+<ul>
+<li><strong>Model type:</strong> gradient-boosted trees (LightGBM), one national model per target and horizon. Trees are shallow and heavily regularized, because about 100 signals meet only 2–3 seasons. It predicts the change from the newest published week.</li>
+<li><strong>Range:</strong> quantile models give a 10th–90th percentile range.</li>
+<li><strong>"What's driving it":</strong> SHAP contributions summed by data group.</li>
+<li><strong>Local numbers (labeled estimated):</strong><ul>
+<li><strong>Area forecast:</strong> the state forecast scaled by the area's ER respiratory share.</li>
+<li><strong>Hospital numbers:</strong> the area forecast scaled by the hospital's share of area beds.</li>
+<li><strong>Outreach ranking:</strong> expected 65+ and under-5 admissions by county × a community risk score (chronic disease, age, poverty, uninsured, no car).</li>
+</ul>
+</li>
+</ul>
+<h2>Assumptions (labeled "assumed" in the app, editable)</h2>
+<ul>
+<li><strong>Nurse-to-patient ratios:</strong> California Title 22 minimums.</li>
+<li><strong>Pay:</strong> staff RN $45.00/hour (BLS 2024 median); overtime 1.5×; agency $90.54/hour (SIA/NATHO 2025 bill rate). Late coverage is assumed to be half overtime, half agency.</li>
+<li><strong>Vaccine scenario:</strong> 40% vaccine effectiveness. Under-5 population is approximated as 5/18 of under-18.</li>
+</ul>
+<h2>Scope and limits</h2>
+<ul>
+<li><strong>Area and hospital numbers are estimates</strong> scaled from state forecasts. No public area-level admissions data exists to check them. About 29% of areas, including all of California, have no CDC area-level ER data and use the state forecast.</li>
+<li><strong>A forecast, not causal proof:</strong> we don't claim that outreach prevents admissions.</li>
+<li><strong>Simulated patients and staff:</strong> the 150 patients and nurse rosters per hospital are synthetic: made-up names, 555 numbers, example.com emails, conditions drawn from each area's real CDC rates. No real patient data is used, and messages are never sent. Out of the box, the public-data tool targets places and groups. A hospital would connect its own EHR and staffing system for the patient and roster views.</li>
+<li><strong>Weather:</strong> the model uses past weather only, because archived weather <em>forecasts</em> don't cover enough time for a fair 1–3 week test. Forecast weather drives alerts and the snowstorm scenario, which has a small effect.</li>
+<li><strong>Smoke and bad-air trigger:</strong> uses AirNow's next-day forecast. It is not yet validated against outcomes; the demo shows two past days (Utah inversion 2023-02-03, California smoke 2023-09-20) using observed AQI.</li>
+<li><strong>Data gaps in the live forecast:</strong> EPA air history ends June 2026, and the weather archive lags about 5 days.</li>
+<li><strong>Next steps:</strong> let a hospital upload its own census to calibrate; live AirNow input; real alerts; norovirus once a free feed exists.</li>
+</ul></body></html>

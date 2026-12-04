@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NS1 · Tonight only</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e1116}
+a{color:#7cc0ff;text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #e6e8eb; background: #0e1116; min-height: 860px; font-size: 13px; display: flex; flex-wrap: wrap">
+  <nav aria-label="Main" style="flex: 1 1 200px; max-width: 216px; box-sizing: border-box; padding: 20px 12px; display: flex; flex-direction: column; gap: 2px; border-right: 1px solid #1a1f26">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 2px 10px 18px; font-weight: 600; font-size: 14px"><span style="width: 10px; height: 10px; background: {{accent}}; border-radius: 3px"></span>Surge Watch</div>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; background: #1a1f26; color: #e6e8eb; font-weight: 600">Tonight</a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #8b939e">Overview</a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #8b939e">Staffing</a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #8b939e">Patients</a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #8b939e">Forecast</a>
+    <div style="padding: 20px 10px 6px; font-size: 11px; color: #6b7480; font-weight: 600">Intermountain Medical</div>
+    <div class="mono" style="padding: 4px 10px; color: #8b939e; font-size: 12px">House sup · R. Okafor</div>
+    <div class="mono" style="padding: 4px 10px; color: #8b939e; font-size: 12px">Ext 4410</div>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 28px 36px; max-width: 1080px; display: flex; flex-direction: column; gap: 16px">
+    <header style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+      <div>
+        <div style="color: #8b939e; font-size: 12px">Thu Dec 3 · night shift 19:00 – 07:00</div>
+        <h1 style="margin: 2px 0 0; font-size: 22px; font-weight: 600">Tonight: <span style="color: #f8c18f">5 nurses short</span></h1>
+      </div>
+      <div style="flex: 1"></div>
+      <span class="mono" style="color: #6b7480; font-size: 12px">02:14 · 4h 46m left</span>
+    </header>
+
+    <section aria-label="Units" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{units}}" as="u" hint-placeholder-count="4">
+        <div style="background: #12161c; border: 1px solid {{u.border}}; border-radius: 10px; padding: 14px 16px">
+          <div style="display: flex; justify-content: space-between; color: #8b939e; font-size: 12px"><span>{{u.name}}</span><span class="mono">{{u.census}} pts</span></div>
+          <div class="mono" style="font-size: 34px; margin-top: 6px; color: {{u.color}}">{{u.gap}}</div>
+          <div class="mono" style="color: #6b7480; font-size: 12px; margin-top: 2px">{{u.on}} on · need {{u.need}}</div>
+        </div>
+      </sc-for>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px">
+      <section style="grid-column: span 3; background: #12161c; border: 1px solid #1f242c; border-radius: 10px">
+        <div style="display: flex; align-items: baseline; gap: 10px; padding: 14px 16px 8px">
+          <h2 style="margin: 0; font-size: 13px; font-weight: 600">Who to call, in order</h2>
+          <span style="color: #6b7480">off tonight, qualified, under 40h this week</span>
+        </div>
+        <sc-for list="{{calls}}" as="c" hint-placeholder-count="6">
+          <div style="display: grid; grid-template-columns: 22px 1fr 90px 120px; gap: 12px; align-items: center; padding: 10px 16px; border-top: 1px solid #1a1f26">
+            <span class="mono" style="color: #6b7480">{{c.n}}</span>
+            <div><div>{{c.name}}</div><div style="color: #6b7480; font-size: 12px">{{c.unit}} · {{c.note}}</div></div>
+            <span class="mono" style="color: {{c.statusColor}}; font-size: 12px">{{c.status}}</span>
+            <div style="display: flex; gap: 6px; justify-content: flex-end">
+              <button style="border: 1px solid #2a313b; background: transparent; color: #c3c8cf; border-radius: 6px; padding: 4px 9px">Text</button>
+              <button style="border: 1px solid {{accent}}; background: {{accent}}; color: #06111d; border-radius: 6px; padding: 4px 9px; font-weight: 600">Call</button>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+
+      <aside style="grid-column: span 2; display: flex; flex-direction: column; gap: 14px">
+        <section style="background: #12161c; border: 1px solid #1f242c; border-radius: 10px; padding: 14px 16px">
+          <h2 style="margin: 0; font-size: 13px; font-weight: 600">Since 19:00</h2>
+          <sc-for list="{{log}}" as="l" hint-placeholder-count="5">
+            <div style="display: grid; grid-template-columns: 46px 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid #1a1f26; margin-top: 6px">
+              <span class="mono" style="color: #6b7480">{{l.t}}</span><span style="color: #c3c8cf">{{l.text}}</span>
+            </div>
+          </sc-for>
+        </section>
+        <section style="background: #12161c; border: 1px solid #1f242c; border-radius: 10px; padding: 14px 16px">
+          <h2 style="margin: 0; font-size: 13px; font-weight: 600">Tomorrow night</h2>
+          <div class="mono" style="font-size: 22px; margin-top: 8px; color: #f8c18f">−6</div>
+          <div style="color: #8b939e; margin-top: 4px">Forecast adds 4 respiratory admits. Post now and float nurses see it before 07:00.</div>
+          <button style="margin-top: 12px; border: 1px solid #2a313b; background: transparent; color: #e6e8eb; border-radius: 6px; padding: 6px 10px">Post 6 shifts to float pool</button>
+        </section>
+      </aside>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7cc0ff","options":["#7cc0ff","#5ab0ff","#3b9bf5","#9ad0ff"]},"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#7cc0ff';
+    const units = [
+      { name: 'Med-Surg', census: 118, on: 26, need: 29 },
+      { name: 'ICU', census: 22, on: 10, need: 12 },
+      { name: 'ER', census: 31, on: 9, need: 9 },
+      { name: 'Step-down', census: 18, on: 5, need: 5 },
+    ].map((u) => {
+      const g = u.on - u.need;
+      return { ...u, gap: g < 0 ? String(g) : 'OK', color: g < 0 ? '#f8c18f' : '#7ee2a8', border: g < 0 ? '#3b2a1a' : '#1f242c' };
+    });
+    const calls = [
+      { n: '1', name: 'Donna Meyer', unit: 'Float · ICU, Med-Surg', note: 'said yes to 2 of last 3', status: 'no answer 01:52', statusColor: '#8b939e' },
+      { n: '2', name: 'Kathryn Salazar', unit: 'Float · Med-Surg, ICU', note: 'lives 9 min away', status: 'not called', statusColor: '#6b7480' },
+      { n: '3', name: 'Jack Lewis', unit: 'Med-Surg', note: '32h this week', status: 'not called', statusColor: '#6b7480' },
+      { n: '4', name: 'Maria Ortiz', unit: 'ICU', note: 'off since Tue', status: 'not called', statusColor: '#6b7480' },
+      { n: '5', name: 'Tom Becker', unit: 'Med-Surg', note: 'prefers text', status: 'texted 01:40', statusColor: '#8b939e' },
+      { n: '6', name: 'Agency on call', unit: 'Travel · any unit', note: '$91/h, 90 min to arrive', status: 'last resort', statusColor: '#6b7480' },
+    ];
+    const log = [
+      { t: '19:20', text: 'Med-Surg sick call, now −2' },
+      { t: '21:05', text: '3 respiratory admits from ER' },
+      { t: '23:40', text: 'ICU transfer in from Utah Valley' },
+      { t: '01:40', text: 'Texted Tom Becker' },
+      { t: '01:52', text: 'Called Donna Meyer, no answer' },
+    ];
+    return { accent, units, calls, log };
+  }
+}
+</script>
+</body>
+</html>

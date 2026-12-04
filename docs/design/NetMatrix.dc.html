@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>N3 · Two-week matrix</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f5f7}
+a{color:#1d6fd6;text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="font-family: Inter, -apple-system, system-ui, sans-serif; color: #15171a; background: #f4f5f7; min-height: 760px; font-size: 13px; display: flex; flex-wrap: wrap">
+  <nav aria-label="Main" style="flex: 1 1 200px; max-width: 216px; box-sizing: border-box; padding: 20px 12px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 2px 10px 18px; font-weight: 600; font-size: 14px"><span style="width: 10px; height: 10px; background: {{accent}}; border-radius: 3px"></span>Surge Watch</div>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; background: #ffffff; color: #15171a; font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,0.06)">Network</a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #4b5563">Float pool</a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #4b5563">Reports</a>
+    <div style="padding: 20px 10px 6px; font-size: 11px; color: #6b7280; font-weight: 600">Intermountain Health</div>
+    <sc-for list="{{rows}}" as="h" hint-placeholder-count="5">
+      <a href="#" style="padding: 6px 10px; border-radius: 8px; color: #4b5563; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px"><span>{{h.short}}</span><span class="mono" style="color: {{h.totColor}}">{{h.wk1}}</span></a>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 28px 36px; max-width: 1080px; display: flex; flex-direction: column; gap: 14px">
+    <header style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+      <div><div style="color: #6b7280; font-size: 12px">Intermountain Health · open nurse shifts</div><h1 style="margin: 2px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Next two weeks, every hospital</h1></div>
+      <div style="flex: 1"></div>
+      <div role="group" aria-label="Unit" style="display: inline-flex; background: #e6e8ec; border-radius: 8px; padding: 2px">
+        <button style="border: 0; background: #ffffff; color: #15171a; padding: 5px 12px; border-radius: 6px; font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,0.1)">All units</button>
+        <button style="border: 0; background: transparent; color: #4b5563; padding: 5px 12px; border-radius: 6px">Med-Surg</button>
+        <button style="border: 0; background: transparent; color: #4b5563; padding: 5px 12px; border-radius: 6px">ICU</button>
+        <button style="border: 0; background: transparent; color: #4b5563; padding: 5px 12px; border-radius: 6px">ER</button>
+      </div>
+    </header>
+
+    <section style="background: #ffffff; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,0.05); padding: 14px 16px; overflow-x: auto">
+      <table class="mono" style="border-collapse: separate; border-spacing: 4px; width: 100%; min-width: 820px; font-size: 12px">
+        <thead>
+          <tr><th></th><sc-for list="{{days}}" as="d" hint-placeholder-count="14"><th style="font-weight: 400; color: {{d.color}}; font-family: Inter, sans-serif">{{d.dow}}<br>{{d.date}}</th></sc-for><th style="font-weight: 400; color: #6b7280; font-family: Inter, sans-serif">Wk 1</th><th style="font-weight: 400; color: #6b7280; font-family: Inter, sans-serif">Wk 2</th></tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+            <tr>
+              <td style="font-family: Inter, sans-serif; white-space: nowrap; padding-right: 10px"><div style="font-weight: 600">{{r.short}}</div><div style="color: #6b7280; font-size: 11px">{{r.city}}</div></td>
+              <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="14"><td style="height: 40px; min-width: 34px; text-align: center; border-radius: 6px; background: {{c.bg}}; color: {{c.ink}}">{{c.t}}</td></sc-for>
+              <td style="text-align: right; padding-left: 8px; color: {{r.totColor}}">{{r.wk1}}</td>
+              <td style="text-align: right; padding-left: 8px; color: #6b7280">{{r.wk2}}</td>
+            </tr>
+          </sc-for>
+          <tr>
+            <td style="font-family: Inter, sans-serif; color: #6b7280; padding-top: 8px">Float pool free</td>
+            <sc-for list="{{pool}}" as="p" hint-placeholder-count="14"><td style="text-align: center; color: #1d6fd6; padding-top: 8px">{{p}}</td></sc-for>
+            <td></td><td></td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="display: flex; gap: 14px; align-items: center; margin-top: 12px; color: #6b7280; font-size: 12px; flex-wrap: wrap">
+        <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #f6f7f9"></span>0</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #fdeedd"></span>1–2</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #fbd0a7"></span>3–5</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #f08a4b"></span>6+</span>
+        <span>Blue row: float nurses still unbooked that day, network-wide</span>
+        <div style="flex: 1"></div>
+        <a href="#">Open float pool</a>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3b9bf5","options":["#3b9bf5","#5ab0ff","#2f80ed","#0ea5e9"]},"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#3b9bf5';
+    const dows = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const days = Array.from({ length: 14 }, (_, i) => ({ dow: dows[i % 7], date: String(6 + i), color: i % 7 === 0 || i % 7 === 6 ? '#9ca3af' : '#6b7280' }));
+    const data = [
+      { short: 'Intermountain Medical', city: 'Murray, UT', v: [8, 1, 0, 7, 7, 9, 8, 6, 3, 4, 5, 4, 4, 6] },
+      { short: 'Utah Valley', city: 'Provo, UT', v: [2, 2, 1, 3, 4, 3, 4, 3, 2, 2, 3, 2, 2, 3] },
+      { short: 'St. George Regional', city: 'St. George, UT', v: [1, 2, 2, 4, 3, 3, 3, 2, 2, 1, 2, 2, 1, 2] },
+      { short: 'Lutheran', city: 'Wheat Ridge, CO', v: [1, 1, 2, 2, 3, 2, 2, 2, 2, 1, 2, 2, 1, 1] },
+      { short: 'St. Vincent', city: 'Billings, MT', v: [0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0] },
+    ];
+    const shade = (g) => g === 0 ? { bg: '#f6f7f9', ink: '#c3c7ce', t: '·' } : g <= 2 ? { bg: '#fdeedd', ink: '#9a3412', t: g } : g <= 5 ? { bg: '#fbd0a7', ink: '#7c2d12', t: g } : { bg: '#f08a4b', ink: '#ffffff', t: g };
+    const rows = data.map((d) => {
+      const wk1 = d.v.slice(0, 7).reduce((a, b) => a + b, 0);
+      const wk2 = d.v.slice(7).reduce((a, b) => a + b, 0);
+      return { ...d, cells: d.v.map(shade), wk1, wk2, totColor: wk1 >= 10 ? '#c2410c' : '#6b7280' };
+    });
+    const pool = [9, 11, 12, 6, 5, 4, 3, 8, 10, 9, 7, 7, 8, 6];
+    return { accent, days, rows, pool };
+  }
+}
+</script>
+</body>
+</html>

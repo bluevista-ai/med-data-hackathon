@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pick · Staffing</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f5f7}
+a{color:#1d6fd6;text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="font-family: Inter, -apple-system, system-ui, sans-serif; color: #15171a; background: #f4f5f7; min-height: 900px; font-size: 13px; display: flex; flex-wrap: wrap">
+  <nav aria-label="Main" style="flex: 1 1 200px; max-width: 216px; box-sizing: border-box; padding: 20px 12px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 2px 10px 18px; font-weight: 600; font-size: 14px"><span style="width: 10px; height: 10px; background: {{accent}}; border-radius: 3px"></span>Surge Watch</div>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #4b5563">Overview</a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; background: #ffffff; color: #15171a; font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,0.06); display: flex; justify-content: space-between">Staffing<span class="mono" style="color: #c2410c">40</span></a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #4b5563; display: flex; justify-content: space-between">Patients<span class="mono" style="color: #6b7280">61</span></a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #4b5563">Forecast and data</a>
+    <div style="padding: 20px 10px 6px; font-size: 11px; color: #6b7280; font-weight: 600">Intermountain Health</div>
+    <sc-for list="{{hospitals}}" as="h" hint-placeholder-count="5">
+      <a href="#" style="padding: 6px 10px; border-radius: 8px; color: #4b5563; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px; background: {{h.bg}}"><span>{{h.name}}</span><span class="mono" style="color: {{h.color}}">{{h.open}}</span></a>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 28px 36px; max-width: 1080px; display: flex; flex-direction: column; gap: 14px">
+    <header style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+      <div><div style="color: #6b7280; font-size: 12px">Intermountain Medical Center · Murray, UT</div><h1 style="margin: 2px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Staffing</h1></div>
+      <div style="flex: 1"></div>
+      <button style="border: 0; background: #e6e8ec; color: #15171a; border-radius: 8px; padding: 7px 12px">Post to float pool</button>
+      <button style="border: 0; background: {{accent}}; color: #ffffff; border-radius: 8px; padding: 7px 12px; font-weight: 600">Auto-fill 26 shifts</button>
+    </header>
+
+    <div>
+      <section style="background: #ffffff; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,0.05); padding: 14px 16px">
+        <div style="display: flex; align-items: baseline; gap: 10px"><h2 style="margin: 0; font-size: 13px; font-weight: 600">Open shifts this week</h2><span style="color: #6b7280">40 · click a cell</span></div>
+        <table class="mono" style="width: 100%; border-collapse: separate; border-spacing: 4px; margin-top: 10px; font-size: 12px">
+          <thead><tr><th></th><sc-for list="{{days}}" as="d" hint-placeholder-count="7"><th style="font-weight: 400; color: #6b7280; font-family: Inter, sans-serif">{{d}}</th></sc-for></tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+              <tr><td style="color: #4b5563; font-family: Inter, sans-serif; white-space: nowrap; padding-right: 6px">{{r.name}}</td>
+                <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="7"><td style="height: 36px; text-align: center; border-radius: 6px; background: {{c.bg}}; color: {{c.ink}}; box-shadow: {{c.ring}}">{{c.t}}</td></sc-for>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+        <div style="display: flex; gap: 14px; align-items: center; margin-top: 10px; color: #6b7280; font-size: 12px; flex-wrap: wrap">
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #f6f7f9"></span>covered</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #fdeedd"></span>1 short</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #fbd0a7"></span>2–3</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #f08a4b"></span>4+</span>
+        </div>
+      </section>
+    </div>
+
+    <section style="background: #ffffff; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,0.05)">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px 8px; flex-wrap: wrap">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600">Thu Dec 10 · Med-Surg night</h2>
+        <span class="mono" style="color: #c2410c">4 short</span><span class="mono" style="color: #15803d">1 booked</span>
+        <span style="color: #6b7280">who to ask, in order: qualified, free that night, under 40h</span>
+        <div style="flex: 1"></div>
+        <button style="border: 0; background: #f1f2f4; color: #15171a; border-radius: 8px; padding: 6px 12px">Text top 3 at once</button>
+      </div>
+      <sc-for list="{{calls}}" as="c" hint-placeholder-count="6">
+        <div style="display: grid; grid-template-columns: 22px 1.4fr 1.4fr 70px 130px 130px; gap: 12px; align-items: center; padding: 10px 16px; border-top: 1px solid #f1f2f4">
+          <span class="mono" style="color: #6b7280">{{c.n}}</span>
+          <div><div style="font-weight: 500">{{c.name}}</div><div style="color: #6b7280; font-size: 12px">{{c.kind}} · {{c.units}}</div></div>
+          <span style="color: #4b5563">{{c.note}}</span>
+          <span class="mono" style="color: #4b5563">{{c.rate}}</span>
+          <span style="display: inline-flex; align-items: center; gap: 6px; color: {{c.statusColor}}; font-size: 12px"><span style="width: 7px; height: 7px; border-radius: 50%; background: {{c.dot}}"></span>{{c.status}}</span>
+          <div style="display: flex; gap: 6px; justify-content: flex-end">
+            <button style="border: 0; background: #f1f2f4; color: #15171a; border-radius: 8px; padding: 5px 10px">Text</button>
+            <button style="border: 0; background: {{c.callBg}}; color: {{c.callInk}}; border-radius: 8px; padding: 5px 10px; font-weight: 600">{{c.cta}}</button>
+          </div>
+        </div>
+      </sc-for>
+      <div style="padding: 10px 16px 14px; border-top: 1px solid #f1f2f4; color: #6b7280; font-size: 12px">Texts and calls are simulated in the demo. Preview: “Intermountain Medical needs Med-Surg RNs Thu Dec 10, 19:00–07:00. Reply YES to take it.”</div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3b9bf5","options":["#3b9bf5","#5ab0ff","#2f80ed","#0ea5e9"]},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#3b9bf5';
+    const hospitals = [
+      { name: 'Intermountain Medical', open: '40', color: '#c2410c', bg: '#e9edf2' }, { name: 'Utah Valley', open: '19', color: '#c2410c' },
+      { name: 'St. George Regional', open: '18', color: '#c2410c' }, { name: 'Lutheran', open: '13', color: '#c2410c' }, { name: 'St. Vincent', open: '3', color: '#6b7280' },
+    ].map((h) => ({ bg: 'transparent', ...h }));
+    const days = ['Sun 6', 'Mon 7', 'Tue 8', 'Wed 9', 'Thu 10', 'Fri 11', 'Sat 12'];
+    const g = { 'ER day': [1, 0, 0, 0, 0, 1, 0], 'ER night': [0, 0, 0, 1, 0, 0, 0], 'ICU day': [0, 0, 0, 1, 0, 2, 1], 'ICU night': [2, 1, 0, 1, 0, 2, 0], 'Med-Surg day': [2, 0, 0, 3, 3, 2, 2], 'Med-Surg night': [3, 0, 0, 1, 4, 2, 5] };
+    const shade = (v) => v === 0 ? { bg: '#f6f7f9', ink: '#c3c7ce', t: '·' } : v === 1 ? { bg: '#fdeedd', ink: '#9a3412', t: '−1' } : v <= 3 ? { bg: '#fbd0a7', ink: '#7c2d12', t: '−' + v } : { bg: '#f08a4b', ink: '#ffffff', t: '−' + v };
+    const rows = Object.entries(g).map(([name, v]) => ({ name, cells: v.map((x, i) => ({ ...shade(x), ring: name === 'Med-Surg night' && i === 4 ? 'inset 0 0 0 2px ' + accent : 'none' })) }));
+    const st = {
+      yes: { statusColor: '#15803d', dot: '#15803d', cta: 'Booked', callBg: '#e8f5ec', callInk: '#15803d' },
+      wait: { statusColor: '#4b5563', dot: '#f59e0b', cta: 'Call', callBg: accent, callInk: '#ffffff' },
+      no: { statusColor: '#6b7280', dot: '#c3c7ce', cta: 'Call', callBg: accent, callInk: '#ffffff' },
+      none: { statusColor: '#6b7280', dot: '#e6e8ec', cta: 'Call', callBg: accent, callInk: '#ffffff' },
+    };
+    const calls = [
+      { n: '1', name: 'Kathryn Salazar', kind: 'Float', units: 'Med-Surg, ICU', note: 'lives 9 min away', rate: '$52/h', status: 'said yes 14:02', s: 'yes' },
+      { n: '2', name: 'Donna Meyer', kind: 'Float', units: 'ICU, Med-Surg', note: 'said yes to 2 of last 3', rate: '$52/h', status: 'texted, waiting', s: 'wait' },
+      { n: '3', name: 'Tom Becker', kind: 'Staff', units: 'Med-Surg', note: 'prefers text · 32h this wk', rate: 'OT', status: 'declined', s: 'no' },
+      { n: '4', name: 'Jack Lewis', kind: 'Float', units: 'Med-Surg', note: 'off since Tue', rate: '$52/h', status: 'not asked', s: 'none' },
+      { n: '5', name: 'Maria Ortiz', kind: 'Staff', units: 'Med-Surg, Step-down', note: '24h this wk', rate: 'OT', status: 'not asked', s: 'none' },
+      { n: '6', name: 'Donna Patel', kind: 'Travel', units: 'ER, Med-Surg', note: 'last resort, books in 1 day', rate: '$91/h', status: 'not asked', s: 'none' },
+    ].map((c) => ({ ...c, ...st[c.s] }));
+    return { accent, hospitals, days, rows, calls };
+  }
+}
+</script>
+</body>
+</html>

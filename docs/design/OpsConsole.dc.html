@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C · Ops console</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafaf9}
+a{color:#1d6fd6;text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #1c1917; background: #fafaf9; min-height: 900px; font-size: 13px">
+
+  <header style="display: flex; align-items: center; gap: 18px; padding: 0 24px; height: 52px; border-bottom: 1px solid #e7e5e4; background: #ffffff; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px">
+      <span style="width: 10px; height: 10px; background: {{accent}}; border-radius: 2px"></span>Surge Watch
+    </div>
+    <span style="color: #d6d3d1">/</span>
+    <label style="display: flex; align-items: center; gap: 6px; color: #57534e">Hospital
+      <select style="font: inherit; border: 1px solid #e7e5e4; border-radius: 4px; padding: 4px 6px; background: #ffffff; color: #1c1917">
+        <option>Intermountain Medical Center</option><option>Utah Valley Hospital</option><option>St. George Regional</option>
+      </select>
+    </label>
+    <nav aria-label="Sections" style="display: flex; gap: 2px">
+      <a href="#" style="padding: 16px 10px 14px; color: #1c1917; font-weight: 600; border-bottom: 2px solid {{accent}}; text-decoration: none">Overview</a>
+      <a href="#" style="padding: 16px 10px 14px; color: #57534e; text-decoration: none">Staffing</a>
+      <a href="#" style="padding: 16px 10px 14px; color: #57534e; text-decoration: none">Patients</a>
+      <a href="#" style="padding: 16px 10px 14px; color: #57534e; text-decoration: none">Forecast</a>
+    </nav>
+    <div style="flex: 1"></div>
+    <span class="mono" style="color: #78716c; font-size: 12px">Data through Nov 28 · issued Dec 5</span>
+  </header>
+
+  <div style="box-sizing: border-box; padding: 20px 24px 40px; max-width: 1280px; display: flex; flex-direction: column; gap: 16px">
+
+    <section aria-label="Key numbers" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: #ffffff; border: 1px solid #e7e5e4; border-radius: 6px">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="5">
+        <div style="padding: 14px 16px; border-right: {{k.rule}}">
+          <div style="display: flex; justify-content: space-between; align-items: center; color: #78716c; font-size: 12px">
+            <span>{{k.label}}</span>
+            <span title="{{k.sev}}" style="display: inline-flex; gap: 2px" aria-label="{{k.sev}}">
+              <span style="width: 4px; height: 10px; border-radius: 1px; background: {{k.s1}}"></span><span style="width: 4px; height: 10px; border-radius: 1px; background: {{k.s2}}"></span><span style="width: 4px; height: 10px; border-radius: 1px; background: {{k.s3}}"></span>
+            </span>
+          </div>
+          <div class="mono" style="font-size: 24px; font-weight: 500; margin-top: 6px">{{k.value}}</div>
+          <div class="mono" style="font-size: 12px; color: {{k.subColor}}; margin-top: 2px">{{k.sub}}</div>
+        </div>
+      </sc-for>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px">
+      <section style="grid-column: span 3; background: #ffffff; border: 1px solid #e7e5e4; border-radius: 6px; padding: 14px 16px">
+        <div style="display: flex; align-items: baseline; gap: 10px">
+          <h2 style="margin: 0; font-size: 13px; font-weight: 600">Open shifts, week of Dec 6</h2>
+          <span style="color: #78716c">needed minus scheduled</span>
+          <div style="flex: 1"></div>
+          <a href="#">Open schedule</a>
+        </div>
+        <table class="mono" style="width: 100%; border-collapse: separate; border-spacing: 3px; margin-top: 12px; font-size: 12px">
+          <thead><tr>
+            <th style="text-align: left; font-weight: 400; color: #78716c; font-family: 'IBM Plex Sans', sans-serif"></th>
+            <sc-for list="{{days}}" as="d" hint-placeholder-count="7"><th style="font-weight: 400; color: #78716c">{{d}}</th></sc-for>
+          </tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+              <tr>
+                <td style="color: #57534e; font-family: 'IBM Plex Sans', sans-serif; white-space: nowrap; padding-right: 8px">{{r.name}}</td>
+                <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="7">
+                  <td style="height: 30px; text-align: center; border-radius: 3px; background: {{c.bg}}; color: {{c.ink}}">{{c.t}}</td>
+                </sc-for>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </section>
+
+      <section style="grid-column: span 2; background: #ffffff; border: 1px solid #e7e5e4; border-radius: 6px; padding: 14px 16px">
+        <h2 style="margin: 0 0 10px; font-size: 13px; font-weight: 600">Forecast drivers, 2 wk</h2>
+        <sc-for list="{{drivers}}" as="d" hint-placeholder-count="5">
+          <div style="display: grid; grid-template-columns: 96px 1fr 52px; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid #f5f5f4">
+            <span style="color: #57534e">{{d.name}}</span>
+            <span style="height: 8px; background: #f5f5f4; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{d.w}}; background: {{d.color}}"></span></span>
+            <span class="mono" style="text-align: right">{{d.v}}</span>
+          </div>
+        </sc-for>
+        <div class="mono" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid #e7e5e4; color: #57534e; font-size: 12px; line-height: 1.6">
+          Backtest MAE 1.52 vs 2.26 carry-forward<br>2024–25 and 2025–26 held out · −33%
+        </div>
+      </section>
+    </div>
+
+    <section style="background: #ffffff; border: 1px solid #e7e5e4; border-radius: 6px">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #e7e5e4">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600">Outreach queue</h2>
+        <span style="color: #78716c">61 high-risk · flu/RSV surge</span>
+        <div style="flex: 1"></div>
+        <button style="border: 1px solid #d6d3d1; background: #ffffff; border-radius: 4px; padding: 5px 10px; color: #1c1917">Preview message</button>
+        <button style="border: 1px solid {{accent}}; background: {{accent}}; border-radius: 4px; padding: 5px 10px; color: #ffffff; font-weight: 500">Send to 61</button>
+      </div>
+      <table style="width: 100%; border-collapse: collapse; font-size: 13px">
+        <thead><tr style="text-align: left; color: #78716c; font-size: 12px">
+          <th style="font-weight: 400; padding: 8px 16px">Patient</th><th style="font-weight: 400; padding: 8px">Age</th><th style="font-weight: 400; padding: 8px">Zip</th><th style="font-weight: 400; padding: 8px">Conditions</th><th style="font-weight: 400; padding: 8px">Last visit</th><th style="font-weight: 400; padding: 8px 16px">Channel</th>
+        </tr></thead>
+        <tbody>
+          <sc-for list="{{patients}}" as="p" hint-placeholder-count="5">
+            <tr style="border-top: 1px solid #f5f5f4">
+              <td style="padding: 9px 16px">{{p.name}}</td><td class="mono" style="padding: 9px 8px">{{p.age}}</td><td class="mono" style="padding: 9px 8px">{{p.zip}}</td><td style="padding: 9px 8px; color: #57534e">{{p.cond}}</td><td class="mono" style="padding: 9px 8px">{{p.last}}</td><td style="padding: 9px 16px; color: #57534e">{{p.ch}}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3b9bf5","options":["#3b9bf5","#5ab0ff","#2f80ed","#0ea5e9"]},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#3b9bf5';
+    const sev = (n) => ['#f97316', '#f97316', '#f97316'].map((c, i) => i < n ? c : '#e7e5e4');
+    const kpis = [
+      { label: 'Resp. admits / wk', value: '16 → 30', sub: '+83% in 2 wk', subColor: '#c2410c', n: 3, sev: 'High' },
+      { label: 'Beds vs now', value: '+18', sub: 'wk2 +12 · wk3 −13', subColor: '#78716c', n: 2, sev: 'Moderate' },
+      { label: 'Occupancy', value: '64.8%', sub: '→ 68.5% next wk', subColor: '#78716c', n: 1, sev: 'Low' },
+      { label: 'Open shifts', value: '40', sub: 'this week', subColor: '#b91c1c', n: 3, sev: 'High' },
+      { label: 'To reach', value: '61', sub: '0 contacted', subColor: '#78716c', n: 2, sev: 'Moderate' },
+    ].map((k, i) => { const s = sev(k.n); return { ...k, s1: s[0], s2: s[1], s3: s[2], rule: i < 4 ? '1px solid #e7e5e4' : '0' }; });
+    const days = ['Sun 6', 'Mon 7', 'Tue 8', 'Wed 9', 'Thu 10', 'Fri 11', 'Sat 12'];
+    const gaps = {
+      'ER day': [1, 0, 0, 0, 0, 1, 0], 'ER night': [0, 0, 0, 1, 0, 0, 0],
+      'ICU day': [0, 0, 0, 1, 0, 2, 1], 'ICU night': [2, 1, 0, 1, 0, 2, 0],
+      'Med-Surg day': [2, 0, 0, 3, 3, 2, 2], 'Med-Surg night': [3, 0, 0, 1, 4, 2, 5],
+    };
+    const shade = (g) => g === 0 ? { bg: '#f5f5f4', ink: '#a8a29e', t: '·' } : g === 1 ? { bg: '#fde7d3', ink: '#9a3412', t: '−1' } : g <= 2 ? { bg: '#fbc99b', ink: '#7c2d12', t: '−' + g } : { bg: '#f08a4b', ink: '#ffffff', t: '−' + g };
+    const rows = Object.entries(gaps).map(([name, v]) => ({ name, cells: v.map(shade) }));
+    const raw = [['Viruses', 33.5], ['Season', 24.4], ['Weather', 4.2], ['Air quality', 0.4], ['Economy', -0.2]];
+    const drivers = raw.map(([name, v], i) => ({ name, v: (v > 0 ? '+' : '') + v.toFixed(1) + '%', w: Math.max(1, Math.abs(v) / 33.5 * 100) + '%', color: i === 0 ? accent : '#a8a29e' }));
+    const patients = [
+      { name: 'Jack Stone', age: 93, zip: '84107', cond: 'Asthma, COPD, diabetes', last: '11 mo', ch: 'SMS' },
+      { name: 'Benjamin Ferguson', age: 82, zip: '84129', cond: 'Diabetes, heart disease', last: '17 mo', ch: 'SMS' },
+      { name: 'Martha Clark', age: 78, zip: '84081', cond: 'COPD, diabetes', last: '15 mo', ch: 'Email' },
+      { name: 'Benjamin Owens', age: 81, zip: '84112', cond: 'COPD, diabetes', last: '16 mo', ch: 'Email' },
+      { name: 'Judy Sanders', age: 90, zip: '84101', cond: 'Asthma, COPD', last: '14 mo', ch: 'SMS' },
+    ];
+    return { accent, kpis, days, rows, drivers, patients };
+  }
+}
+</script>
+</body>
+</html>

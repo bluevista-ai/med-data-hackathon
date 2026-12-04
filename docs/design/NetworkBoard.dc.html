@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C2 · Network board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#fafaf9}
+a{color:#1d6fd6;text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #1c1917; background: #fafaf9; min-height: 820px; font-size: 13px">
+  <header style="display: flex; align-items: center; gap: 18px; padding: 0 24px; height: 52px; border-bottom: 1px solid #e7e5e4; background: #ffffff; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px"><span style="width: 10px; height: 10px; background: {{accent}}; border-radius: 2px"></span>Surge Watch</div>
+    <span style="color: #d6d3d1">/</span>
+    <span style="font-weight: 500">Intermountain Health</span>
+    <span style="color: #78716c">Network admin</span>
+    <div style="flex: 1"></div>
+    <div role="group" aria-label="Horizon" style="display: inline-flex; border: 1px solid #e7e5e4; border-radius: 4px; overflow: hidden">
+      <button style="border: 0; background: #ffffff; padding: 5px 10px; color: #57534e">1 wk</button>
+      <button style="border: 0; border-left: 1px solid #e7e5e4; background: #f5f5f4; padding: 5px 10px; font-weight: 600">2 wk</button>
+      <button style="border: 0; border-left: 1px solid #e7e5e4; background: #ffffff; padding: 5px 10px; color: #57534e">3 wk</button>
+    </div>
+  </header>
+
+  <div style="box-sizing: border-box; padding: 20px 24px 36px; max-width: 1280px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap">
+      <h1 style="margin: 0; font-size: 18px; font-weight: 600">5 hospitals, next 2 weeks</h1>
+      <span class="mono" style="color: #57534e">+45 beds next week · 64 open shifts · 296 patients to reach</span>
+      <div style="flex: 1"></div>
+      <a href="#">Export CSV</a>
+    </div>
+
+    <section style="background: #ffffff; border: 1px solid #e7e5e4; border-radius: 6px; overflow-x: auto">
+      <table style="width: 100%; border-collapse: collapse; min-width: 1100px">
+        <thead>
+          <tr style="text-align: left; color: #78716c; font-size: 12px; border-bottom: 1px solid #e7e5e4">
+            <th style="font-weight: 400; padding: 10px 16px">Hospital</th>
+            <th style="font-weight: 400; padding: 10px 8px">Outlook</th>
+            <th style="font-weight: 400; padding: 10px 8px">Resp. admits, 8 wk → 2 wk</th>
+            <th style="font-weight: 400; padding: 10px 8px; text-align: right">Beds vs now</th>
+            <th style="font-weight: 400; padding: 10px 8px">Occupancy</th>
+            <th style="font-weight: 400; padding: 10px 8px">Open shifts, Sun → Sat</th>
+            <th style="font-weight: 400; padding: 10px 8px; text-align: right">To reach</th>
+            <th style="font-weight: 400; padding: 10px 16px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+            <tr style="border-top: 1px solid #f5f5f4">
+              <td style="padding: 14px 16px"><div style="font-weight: 500">{{r.name}}</div><div style="color: #78716c; font-size: 12px">{{r.city}} · {{r.beds}} beds</div></td>
+              <td style="padding: 14px 8px; white-space: nowrap">
+                <span style="display: inline-flex; align-items: center; gap: 8px">
+                  <span style="display: inline-flex; gap: 2px" aria-hidden="true"><span style="width: 4px; height: 12px; background: {{r.s1}}"></span><span style="width: 4px; height: 12px; background: {{r.s2}}"></span><span style="width: 4px; height: 12px; background: {{r.s3}}"></span></span>{{r.outlook}}
+                </span>
+              </td>
+              <td style="padding: 14px 8px">
+                <div style="display: flex; align-items: center; gap: 10px">
+                  <svg width="110" height="26" viewBox="0 0 110 26" aria-hidden="true"><polyline points="{{r.hist}}" fill="none" stroke="#a8a29e" stroke-width="1.5"/><polyline points="{{r.fc}}" fill="none" stroke="{{accent}}" stroke-width="1.5" stroke-dasharray="3 3"/></svg>
+                  <span class="mono" style="color: {{r.pctColor}}">{{r.pct}}</span>
+                </div>
+              </td>
+              <td class="mono" style="padding: 14px 8px; text-align: right; font-size: 15px">{{r.extra}}</td>
+              <td style="padding: 14px 8px">
+                <div style="display: flex; align-items: center; gap: 8px">
+                  <span style="width: 80px; height: 6px; background: #f5f5f4; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{r.occW}}; background: #78716c"></span><span style="position: absolute; left: {{r.occNextW}}; top: -3px; width: 2px; height: 12px; background: {{accent}}"></span></span>
+                  <span class="mono">{{r.occ}}</span>
+                </div>
+              </td>
+              <td style="padding: 14px 8px">
+                <span style="display: inline-flex; gap: 2px" aria-label="{{r.openTotal}} open shifts this week">
+                  <sc-for list="{{r.week}}" as="c" hint-placeholder-count="7"><span class="mono" style="width: 24px; height: 22px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; background: {{c.bg}}; color: {{c.ink}}; border-radius: 2px">{{c.t}}</span></sc-for>
+                </span>
+                <span class="mono" style="margin-left: 8px; color: #57534e">{{r.openTotal}}</span>
+              </td>
+              <td class="mono" style="padding: 14px 8px; text-align: right">{{r.reach}}</td>
+              <td style="padding: 14px 16px; text-align: right"><a href="#">Open</a></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+
+    <div style="display: flex; gap: 18px; color: #78716c; font-size: 12px; flex-wrap: wrap">
+      <span>Outlook: three bars high, two moderate, one low</span>
+      <span>Line: grey actual, blue dashed forecast</span>
+      <span>Occupancy: bar now, blue tick next week</span>
+      <span>Rosters simulated · forecasts from public data</span>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3b9bf5","options":["#3b9bf5","#5ab0ff","#2f80ed","#0ea5e9"]},"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#3b9bf5';
+    const line = (vals, x0, step) => vals.map((v, i) => `${x0 + i * step},${24 - v * 22}`).join(' ');
+    const shade = (g) => g === 0 ? { bg: '#f5f5f4', ink: '#a8a29e', t: '·' } : g === 1 ? { bg: '#fde7d3', ink: '#9a3412', t: g } : g <= 3 ? { bg: '#fbc99b', ink: '#7c2d12', t: g } : { bg: '#f08a4b', ink: '#ffffff', t: g };
+    const data = [
+      { name: 'Intermountain Medical Center', city: 'Murray, UT', beds: 486, n: 3, outlook: 'High', pct: '+83%', extra: '+18', occ: '64.8%', o: 0.648, on: 0.685, week: [3, 1, 0, 6, 7, 7, 8], reach: 61 },
+      { name: 'Utah Valley Hospital', city: 'Provo, UT', beds: 307, n: 3, outlook: 'High', pct: '+83%', extra: '+11', occ: '64.8%', o: 0.648, on: 0.685, week: [2, 2, 1, 3, 4, 3, 4], reach: 51 },
+      { name: 'St. George Regional', city: 'St. George, UT', beds: 280, n: 3, outlook: 'High', pct: '+84%', extra: '+10', occ: '64.8%', o: 0.648, on: 0.685, week: [1, 2, 2, 4, 3, 3, 3], reach: 59 },
+      { name: 'Lutheran Hospital', city: 'Wheat Ridge, CO', beds: 235, n: 2, outlook: 'Moderate', pct: '+148%', extra: '+5', occ: '71.2%', o: 0.712, on: 0.73, week: [1, 1, 2, 2, 3, 2, 2], reach: 62 },
+      { name: 'St. Vincent Regional', city: 'Billings, MT', beds: 226, n: 1, outlook: 'Low', pct: '+92%', extra: '0', occ: '68.0%', o: 0.68, on: 0.681, week: [0, 0, 1, 0, 0, 1, 1], reach: 63 },
+    ];
+    const rows = data.map((d, i) => {
+      const s = [0, 1, 2].map((k) => k < d.n ? '#f97316' : '#e7e5e4');
+      const hist = [0.12, 0.14, 0.15, 0.18, 0.22, 0.27, 0.35].map((v) => v * (1 - i * 0.05));
+      const last = hist[hist.length - 1];
+      const fc = [last, last * 1.35, last * 1.83];
+      return {
+        ...d, s1: s[0], s2: s[1], s3: s[2],
+        hist: line(hist, 0, 12), fc: line(fc.map((v) => Math.min(1, v)), 72, 18),
+        pctColor: d.n >= 2 ? '#c2410c' : '#57534e',
+        occW: d.o * 100 + '%', occNextW: d.on * 100 + '%',
+        week: d.week.map(shade), openTotal: d.week.reduce((a, b) => a + b, 0),
+      };
+    });
+    return { accent, rows };
+  }
+}
+</script>
+</body>
+</html>

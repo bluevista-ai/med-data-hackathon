@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>N2 · Balance staff</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f5f7}
+a{color:#1d6fd6;text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="font-family: Inter, -apple-system, system-ui, sans-serif; color: #15171a; background: #f4f5f7; min-height: 860px; font-size: 13px; display: flex; flex-wrap: wrap">
+  <nav aria-label="Main" style="flex: 1 1 200px; max-width: 216px; box-sizing: border-box; padding: 20px 12px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 2px 10px 18px; font-weight: 600; font-size: 14px"><span style="width: 10px; height: 10px; background: {{accent}}; border-radius: 3px"></span>Surge Watch</div>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; background: #ffffff; color: #15171a; font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,0.06)">Network</a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #4b5563">Float pool</a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #4b5563">Reports</a>
+    <div style="padding: 20px 10px 6px; font-size: 11px; color: #6b7280; font-weight: 600">Intermountain Health</div>
+    <sc-for list="{{hosp}}" as="h" hint-placeholder-count="5">
+      <a href="#" style="padding: 6px 10px; border-radius: 8px; color: #4b5563; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px"><span>{{h.short}}</span><span class="mono" style="color: {{h.openColor}}">{{h.open}}</span></a>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 28px 36px; max-width: 1080px; display: flex; flex-direction: column; gap: 14px">
+    <header style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+      <div><div style="color: #6b7280; font-size: 12px">Intermountain Health · week of Dec 6</div><h1 style="margin: 2px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Balance staff across the network</h1></div>
+    </header>
+
+    <section style="background: #ffffff; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,0.05); padding: 14px 16px">
+      <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600">Inpatient beds next week</h2>
+        <span style="display: inline-flex; align-items: center; gap: 6px; color: #6b7280"><span style="width: 10px; height: 10px; background: #9ca3af; border-radius: 2px"></span>occupied now</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; color: #6b7280"><span style="width: 10px; height: 10px; background: #f08a4b; border-radius: 2px"></span>forecast extra</span>
+        <span style="display: inline-flex; align-items: center; gap: 6px; color: #6b7280"><span style="width: 2px; height: 12px; background: #15171a"></span>staffed for</span>
+      </div>
+      <sc-for list="{{hosp}}" as="h" hint-placeholder-count="5">
+        <div style="display: grid; grid-template-columns: 170px 1fr 120px; gap: 14px; align-items: center; padding: 12px 0; border-top: 1px solid #f1f2f4; margin-top: 6px">
+          <div><div style="font-weight: 600">{{h.short}}</div><div style="color: #6b7280; font-size: 12px">{{h.city}} · {{h.beds}} beds</div></div>
+          <div style="position: relative; height: 18px; background: #f4f5f7; border-radius: 4px">
+            <span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{h.nowW}}; background: #9ca3af; border-radius: 4px 0 0 4px"></span>
+            <span style="position: absolute; left: {{h.nowW}}; top: 0; bottom: 0; width: {{h.extraW}}; background: #f08a4b"></span>
+            <span style="position: absolute; left: {{h.staffW}}; top: -4px; bottom: -4px; width: 2px; background: #15171a"></span>
+          </div>
+          <div class="mono" style="text-align: right"><span style="color: {{h.gapColor}}">{{h.gapText}}</span></div>
+        </div>
+      </sc-for>
+    </section>
+
+    <section style="background: #ffffff; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,0.05)">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 14px 16px 8px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600">Suggested moves</h2><span style="color: #6b7280">saves about $18,400 vs last-minute cover</span>
+        <div style="flex: 1"></div>
+        <button style="border: 0; background: {{accent}}; color: #ffffff; border-radius: 8px; padding: 6px 12px; font-weight: 600">Apply all 4</button>
+      </div>
+      <sc-for list="{{moves}}" as="m" hint-placeholder-count="4">
+        <div style="display: grid; grid-template-columns: 28px 1fr 110px 90px; gap: 12px; align-items: center; padding: 12px 16px; border-top: 1px solid #f1f2f4">
+          <span class="mono" style="color: #6b7280">{{m.n}}</span>
+          <div><div style="font-weight: 500">{{m.title}}</div><div style="color: #6b7280; font-size: 12px; margin-top: 2px">{{m.why}}</div></div>
+          <span class="mono" style="text-align: right; color: #15803d">{{m.save}}</span>
+          <button style="border: 0; background: #f1f2f4; color: #15171a; border-radius: 8px; padding: 6px 10px">{{m.cta}}</button>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3b9bf5","options":["#3b9bf5","#5ab0ff","#2f80ed","#0ea5e9"]},"$preview":{"width":1280,"height":860}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#3b9bf5';
+    const base = [
+      { short: 'Intermountain Medical', city: 'Murray, UT', beds: 486, occ: 315, extra: 18, staffed: 320, open: 40 },
+      { short: 'Utah Valley', city: 'Provo, UT', beds: 307, occ: 199, extra: 11, staffed: 204, open: 19 },
+      { short: 'St. George Regional', city: 'St. George, UT', beds: 280, occ: 181, extra: 10, staffed: 186, open: 18 },
+      { short: 'Lutheran', city: 'Wheat Ridge, CO', beds: 235, occ: 167, extra: 5, staffed: 168, open: 13 },
+      { short: 'St. Vincent', city: 'Billings, MT', beds: 226, occ: 154, extra: 0, staffed: 160, open: 3 },
+    ];
+    const hosp = base.map((h) => {
+      const gap = h.occ + h.extra - h.staffed;
+      return {
+        ...h, nowW: h.occ / h.beds * 100 + '%', extraW: h.extra / h.beds * 100 + '%', staffW: h.staffed / h.beds * 100 + '%',
+        gapText: gap > 0 ? gap + ' over' : Math.abs(gap) + ' spare', gapColor: gap > 0 ? '#c2410c' : '#15803d',
+        openColor: h.open >= 10 ? '#c2410c' : '#6b7280',
+      };
+    });
+    const moves = [
+      { n: '1', title: 'Send 6 Utah float nurses to Intermountain Medical, Thu–Sat nights', why: 'Med-Surg nights there are short 4–5; Utah Valley and St. George have float nurses free those nights', save: '−$4,900', cta: 'Assign' },
+      { n: '2', title: 'Book 4 travel nurses for Lutheran next week', why: 'No Colorado float pool listed; agency booked now costs less than overtime later', save: '−$3,100', cta: 'Request' },
+      { n: '3', title: 'Pre-book 8 Utah Valley Med-Surg shifts as overtime offers', why: '19 open; staff accept planned overtime more often than same-day calls', save: '−$6,200', cta: 'Offer' },
+      { n: '4', title: 'Release 2 agency contracts at St. Vincent for week 3', why: 'Forecast drops 9 patients in beds the week of Dec 20', save: '−$4,200', cta: 'Review' },
+    ];
+    return { accent, hosp, moves };
+  }
+}
+</script>
+</body>
+</html>

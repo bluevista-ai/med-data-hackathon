@@ -1,0 +1,24 @@
+# Secrets – this repo goes public. Never commit keys.
+.env
+.env.*
+*.key
+
+# Data: raw and intermediate downloads stay local
+data/raw/
+data/interim/
+data/processed/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Node / app
+node_modules/
+app/dist/
+
+# OS / editors
+.DS_Store
+.vscode/
+.idea/
