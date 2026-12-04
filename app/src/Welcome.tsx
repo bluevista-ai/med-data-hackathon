@@ -1,51 +1,56 @@
+import { useState } from 'react'
 import HospitalPicker from './HospitalPicker'
 import type { Hospital, Role } from './types'
 
-const ROLE_CARDS: { id: Role; title: string; question: string }[] = [
-  { id: 'staffing', title: 'Staffing or capacity lead', question: 'How many beds and nurses will we need in the next 3 weeks?' },
-  { id: 'population', title: 'Population health', question: 'Which communities should we reach first to prevent admissions?' },
-  { id: 'executive', title: 'Executive', question: 'What does the coming surge mean for us, in plain numbers?' },
+const ROLES: { id: Role; title: string; sub: string }[] = [
+  { id: 'staffing', title: 'Staffing or capacity', sub: 'Beds and nurses for the next 3 weeks' },
+  { id: 'population', title: 'Population health', sub: 'Who to reach to prevent admissions' },
+  { id: 'executive', title: 'Executive', sub: 'The coming surge in plain numbers' },
 ]
 const EXAMPLES: { id: string; label: string }[] = [
-  { id: '460010', label: 'Intermountain Medical Center, Utah' },
-  { id: '050454', label: 'UCSF Medical Center, California' },
+  { id: '460010', label: 'Intermountain Medical Center' },
+  { id: '050454', label: 'UCSF Medical Center' },
 ]
 
-// First screen: declare your role and your hospital; everything after is scoped to it.
+// Explorer start, one question per screen: your role, then your hospital. Same look as the demo login.
 export default function Welcome({ hospitals, role, setRole, onPick, onExplore }: {
   hospitals: Hospital[]; role: Role; setRole: (r: Role) => void; onPick: (h: Hospital) => void; onExplore: () => void
 }) {
+  const [step, setStep] = useState<'role' | 'hospital'>('role')
   return (
-    <div className="welcome">
-      <div className="welcome-card">
-        <div className="brand big">Surge Watch</div>
-        <p className="lead">See how busy your hospital will be 1–3 weeks from now, what it means for staffing and cost,
-          and where outreach can prevent admissions. Built on free public data.</p>
+    <div className="bc-login bc-overlay">
+      <div className="bc-login-wrap">
+        <div className="bc-login-box">
+          <div className="bc-brand"><i />Surge Watch</div>
 
-        <div className="step"><span className="num">1</span> Your role</div>
-        <div className="roles">
-          {ROLE_CARDS.map((r) => (
-            <button key={r.id} className={`rolecard ${role === r.id ? 'active' : ''}`} onClick={() => setRole(r.id)}>
-              <b>{r.title}</b>
-              <span>{r.question}</span>
-            </button>
-          ))}
-        </div>
+          {step === 'role' ? <>
+            <h1>What's your role?</h1>
+            <p className="mut">Any US hospital, from public data</p>
+            <div className="bc-panel bc-choices">
+              {ROLES.map((r) => (
+                <button key={r.id} onClick={() => { setRole(r.id); setStep('hospital') }}>
+                  <span className={`dotpick ${role === r.id ? 'on' : ''}`} />
+                  <span><b>{r.title}</b><span className="mut">{r.sub}</span></span><span className="chev">›</span>
+                </button>
+              ))}
+            </div>
+          </> : <>
+            <button className="bc-back" onClick={() => setStep('role')}>‹ Back</button>
+            <h1>Find your hospital</h1>
+            <p className="mut">{hospitals.length ? `${hospitals.length.toLocaleString()} US hospitals` : 'Loading hospitals…'}</p>
+            <div className="bc-search"><HospitalPicker hospitals={hospitals} onPick={onPick} /></div>
+            <p className="bc-try mut">
+              Try{' '}
+              {EXAMPLES.map((e, i) => {
+                const h = hospitals.find((x) => x.id === e.id)
+                return h ? <span key={e.id}>{i > 0 && ' or '}<a href="#" onClick={(ev) => { ev.preventDefault(); onPick(h) }}>{e.label}</a></span> : null
+              })}
+            </p>
+          </>}
 
-        <div className="step"><span className="num">2</span> Your hospital</div>
-        <div className="welcome-picker">
-          <HospitalPicker hospitals={hospitals} onPick={onPick} />
-        </div>
-        <div className="examples muted small">
-          Or try:{' '}
-          {EXAMPLES.map((e) => {
-            const h = hospitals.find((x) => x.id === e.id)
-            return h ? <button key={e.id} className="link-btn" onClick={() => onPick(h)}>{e.label}</button> : null
-          })}
-        </div>
-
-        <div className="explore muted small">
-          <button className="link-btn" onClick={onExplore}>Explore the national map instead</button>
+          <p className="bc-login-foot mut">
+            <a href="#" onClick={(e) => { e.preventDefault(); onExplore() }}>Or browse the national map</a>
+          </p>
         </div>
       </div>
     </div>
