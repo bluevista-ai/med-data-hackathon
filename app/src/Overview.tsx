@@ -94,7 +94,6 @@ export default function Overview({ h, days, assigned, forecast, drivers, scores,
               <span className="mono" style={{ textAlign: 'right' }}>{d.v > 0 ? '+' : ''}{d.v.toFixed(1)}%</span>
             </div>
           ))}
-          <p className="bc-note" style={{ margin: '6px 0 0' }}>{drv[0] ? `${drv[0].name} push${drv[0].name.endsWith('s') ? '' : 'es'} it most. ` : ''}{h.why}.</p>
         </section>
       </div>
 

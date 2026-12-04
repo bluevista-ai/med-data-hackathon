@@ -17,13 +17,12 @@ export default function TrackRecord({ r, unit, horizon, marker }: { r: ReplaySer
     a.forEach((v, i) => { const t = r.actual[i]; if (v !== null && t !== null) { s += Math.abs(v - t); k++ } })
     return k ? s / k : null
   }
-  const mModel = err(r.forecast), mCf = err(r.carry_forward)
+  const mModel = err(r.forecast)
   return (
     <div className="track">
-      <b>Track record</b> <span className="muted small">({horizon} wk ahead, held-out 2024–25 and 2025–26)</span>
+      <b>Prediction Accuracy</b>
       <svg viewBox={`0 0 ${W} ${H}`} className="chart">
         <polygon points={band} className="band" />
-        <polyline points={line(r.carry_forward)} className="cf" />
         <polyline points={line(r.actual)} className="actual" />
         <polyline points={line(r.forecast)} className="fc" />
         {marker && r.weeks.indexOf(marker) >= 0 && (
@@ -34,10 +33,8 @@ export default function TrackRecord({ r, unit, horizon, marker }: { r: ReplaySer
         <text x={W - 6} y={H - 8} className="tick" textAnchor="end">{r.weeks[n - 1]}</text>
       </svg>
       <div className="muted small">
-        <span className="key actual" /> actual <span className="key fc" /> our forecast <span className="key cf" /> carry forward
-        {mModel !== null && mCf !== null && (
-          <> · average error {mModel.toFixed(2)} vs {mCf.toFixed(2)} ({Math.round((100 * (mCf - mModel)) / mCf)}% lower)</>
-        )}
+        <span className="key actual" /> actual <span className="key fc" /> our forecast
+        {mModel !== null && <> · model MAE {mModel.toFixed(2)} {unit}</>}
       </div>
     </div>
   )

@@ -1,4 +1,5 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { Map, Marker } from 'react-map-gl/maplibre'
 import type { NetworkFile } from './types'
 import { areaChange, gaps, lateRateOf, openIn, planMoves, shortName, usd, type AllAssigned, type Move, type Rates } from './netmath'
 import { heatClass } from './Overview'
@@ -15,19 +16,7 @@ const NUDGE: Record<string, { dx: number; dy: number }> = {
 export const GEO: Record<string, { lat: number; lon: number }> = {}
 const where = (h: { id: string; lat?: number | null; lon?: number | null }) =>
   ({ lat: h.lat ?? GEO[h.id]?.lat ?? 40, lon: h.lon ?? GEO[h.id]?.lon ?? -110, ...(NUDGE[h.id] ?? { dx: 0, dy: 0 }) })
-const W = 600, H = 430, LON0 = -116.5, LON1 = -101.5, LAT0 = 36.2, LAT1 = 47.2
-const px = (lon: number) => ((lon - LON0) / (LON1 - LON0)) * W
-const py = (lat: number) => ((LAT1 - lat) / (LAT1 - LAT0)) * H
-const STATES: { id: string; pts: [number, number][]; at: [number, number] }[] = [
-  { id: 'UT', pts: [[-114.05, 42], [-111.05, 42], [-111.05, 41], [-109.05, 41], [-109.05, 37], [-114.05, 37]], at: [-113.6, 37.5] },
-  { id: 'CO', pts: [[-109.05, 41], [-102.05, 41], [-102.05, 37], [-109.05, 37]], at: [-102.6, 37.5] },
-  { id: 'WY', pts: [[-111.05, 45], [-104.05, 45], [-104.05, 41], [-111.05, 41]], at: [-104.6, 41.5] },
-  { id: 'MT', pts: [[-116.05, 49], [-104.04, 49], [-104.04, 45], [-111.05, 45], [-111.05, 44.5], [-113.4, 44.8], [-116.05, 47.6]], at: [-115.4, 46.9] },
-  { id: 'ID', pts: [[-117.2, 49], [-116.05, 49], [-116.05, 47.6], [-113.4, 44.8], [-111.05, 44.5], [-111.05, 42], [-117.2, 42]], at: [-116.6, 42.5] },
-  { id: 'NV', pts: [[-117.2, 42], [-114.05, 42], [-114.05, 36]], at: [-115.4, 39.5] },
-  { id: 'AZ', pts: [[-114.05, 37], [-109.05, 37], [-109.05, 36]], at: [-111.6, 36.5] },
-  { id: 'NM', pts: [[-109.05, 37], [-103, 37], [-103, 36]], at: [-106, 36.5] },
-]
+const BASEMAP = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
 
 // Network admin: where the pressure is (map), the clicked hospital, and suggested moves across hospitals.
 export default function NetworkView({ net, all, rates, setAll, onOpen }: {
@@ -78,37 +67,58 @@ export default function NetworkView({ net, all, rates, setAll, onOpen }: {
 
       <div className="bc-grid5">
         <section className="bc-panel bc-pad s3" aria-label="Hospitals by location">
-          <div className="bc-h2"><h2>Where the pressure is</h2><span className="mut">circle size = open shifts this week · click a hospital</span></div>
           <div className="bc-map">
-            <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-              {STATES.map((st) => (
-                <g key={st.id}>
-                  <polygon points={st.pts.map(([lo, la]) => `${px(lo)},${py(la)}`).join(' ')} fill="#ffffff" stroke="#e3e6ea" strokeWidth="1.2" />
-                  <text x={px(st.at[0])} y={py(st.at[1])} fontFamily="Inter" fontSize="11" fill="#9aa1ab">{st.id}</text>
-                </g>
-              ))}
-              {rows.map(({ h }) => {
+            <Map
+              initialViewState={{ longitude: -109.5, latitude: 42, zoom: 4.2 }}
+              mapStyle={BASEMAP}
+              scrollZoom={false}
+              dragRotate={false}
+              onLoad={(event) => {
+                const map = event.target
+                for (const layer of map.getStyle().layers ?? []) {
+                  const id = layer.id.toLowerCase()
+                  const filter = JSON.stringify('filter' in layer ? layer.filter : '')
+                  const isStateBoundary = layer.type === 'line' && (
+                    /boundary.*state|state.*boundary|admin.?1/.test(id) ||
+                    (id.includes('boundary') && filter.includes('admin_level') && filter.includes('4'))
+                  )
+                  const isStateLabel = id.includes('place_state') || id.includes('state_label')
+                  if (layer.type === 'background') {
+                    map.setPaintProperty(layer.id, 'background-color', '#fbfcfd')
+                  } else {
+                    map.setLayoutProperty(layer.id, 'visibility', isStateBoundary || isStateLabel ? 'visible' : 'none')
+                  }
+                  if (isStateBoundary) {
+                    map.setPaintProperty(layer.id, 'line-color', '#aab4c0')
+                    map.setPaintProperty(layer.id, 'line-width', 1.25)
+                  }
+                }
+              }}
+              style={{ width: '100%', height: '100%' }}
+            >
+              {rows.map(({ h, open }) => {
                 const g = where(h)
-                if (!g.dx && !g.dy) return null
-                return <line key={h.id} x1={px(g.lon)} y1={py(g.lat)} x2={px(g.lon) + g.dx} y2={py(g.lat) + g.dy} stroke="#c3c7ce" />
+                const hot = open >= 15, on = h.id === sel
+                const size = Math.min(64, Math.round(24 + open * 1.0))
+                const leaderLength = Math.hypot(g.dx, g.dy)
+                const leaderAngle = Math.atan2(g.dy, g.dx) * 180 / Math.PI
+                return (
+                  <Marker key={h.id} longitude={g.lon} latitude={g.lat} anchor="center">
+                    <div className="bc-pin-anchor">
+                      <span className="bc-map-origin" />
+                      {(g.dx || g.dy) !== 0 && <span className="bc-map-leader" style={{ width: leaderLength, transform: `rotate(${leaderAngle}deg)` }} />}
+                      <button className={`bc-pin ${on ? 'on' : ''}`} onClick={() => setSel(h.id)} style={{ left: g.dx, top: g.dy }}>
+                        <span className="c mono" style={{
+                          width: size, height: size, background: hot ? '#fde3cc' : '#eef2f6', color: hot ? '#7c2d12' : 'var(--ink2)',
+                          borderColor: on ? 'var(--accent)' : hot ? '#f08a4b' : '#c3c7ce', boxShadow: on ? '0 0 0 4px rgba(59,155,245,.2)' : 'none',
+                        }}>{open}</span>
+                        <span className="t">{shortName(h.name)}</span>
+                      </button>
+                    </div>
+                  </Marker>
+                )
               })}
-              {rows.map(({ h }) => { const g = where(h); return <circle key={h.id} cx={px(g.lon)} cy={py(g.lat)} r="2.5" fill="#9aa1ab" /> })}
-            </svg>
-            {rows.map(({ h, open }) => {
-              const g = where(h)
-              const hot = open >= 15, on = h.id === sel
-              const size = Math.min(64, Math.round(24 + open * 1.0))
-              return (
-                <button key={h.id} className={`bc-pin ${on ? 'on' : ''}`} onClick={() => setSel(h.id)}
-                  style={{ left: `${((px(g.lon) + g.dx) / W) * 100}%`, top: `${((py(g.lat) + g.dy) / H) * 100}%` }}>
-                  <span className="c mono" style={{
-                    width: size, height: size, background: hot ? '#fde3cc' : '#eef2f6', color: hot ? '#7c2d12' : 'var(--ink2)',
-                    borderColor: on ? 'var(--accent)' : hot ? '#f08a4b' : '#c3c7ce', boxShadow: on ? '0 0 0 4px rgba(59,155,245,.2)' : 'none',
-                  }}>{open}</span>
-                  <span className="t">{shortName(h.name)}</span>
-                </button>
-              )
-            })}
+            </Map>
           </div>
         </section>
 
@@ -132,9 +142,8 @@ export default function NetworkView({ net, all, rates, setAll, onOpen }: {
               {week.map((d) => <div key={d}><div className="d">{dow(d)}</div><div className={`x ${heatClass(perDay[d] > 5 ? 4 : perDay[d] > 2 ? 2 : perDay[d])}`}>{perDay[d] || '·'}</div></div>)}
             </div>
           </div>
-          <div style={{ color: 'var(--ink2)', lineHeight: 1.5 }}>{s.h.why}.{worst && worst.short > 0 ? ` Most gaps: ${worst.unit} ${worst.half}s.` : ' Fully staffed this week.'}</div>
           <div style={{ display: 'flex', gap: 8, marginTop: 'auto' }}>
-            <button className="bc-btn pri" style={{ flex: 1 }} onClick={() => onOpen(s.h.id)}>Open hospital</button>
+            <button className="bc-btn pri" style={{ flex: 1 }} onClick={() => onOpen(s.h.id)}>View hospital</button>
             <button className="bc-btn" style={{ flex: 1 }} onClick={() => onOpen(s.h.id, 'staffing')}>Fill its shifts</button>
           </div>
         </section>

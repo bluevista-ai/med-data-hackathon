@@ -123,7 +123,6 @@ export default function Root() {
           })}
         </>}
         <div className="bc-foot">
-          <div className="bc-demo" title={net.data!.note}>Demo: forecasts use real public data; patients and staff are simulated.</div>
           <button className="bc-item sm" onClick={reset}>Reset demo</button>
           <button className="bc-item sm" onClick={() => setSession({ kind: 'login' })}>Log out</button>
         </div>

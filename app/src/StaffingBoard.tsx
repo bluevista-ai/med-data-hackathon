@@ -21,11 +21,19 @@ export default function StaffingBoard({ h, net, days, all, rates, update }: {
   const worstKey = () => { const w = [...g].sort((a, b) => b.short - a.short)[0]; return cellKey(w.unit, w.half, w.day) }
   const [pick, setPick] = useState<string>(worstKey)
   const [contact, setContact] = useState<Record<string, Contact>>({})
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [previewId, setPreviewId] = useState<string | null>(null)
   const [posted, setPosted] = useState<Record<string, number>>({})
   const [msg, setMsg] = useState<string | null>(null)
   const timers = useRef<number[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
-  useEffect(() => { if (!dayIdx.includes(Number(pick.split('|')[2]))) setPick(worstKey()) }, [week]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!dayIdx.includes(Number(pick.split('|')[2]))) {
+      setPick(worstKey())
+      setSelected(new Set())
+      setPreviewId(null)
+    }
+  }, [week]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const people = useMemo(() => peopleOf(net.hospitals, rates), [net, rates])
   const used = usedSet(all)
@@ -67,10 +75,6 @@ export default function StaffingBoard({ h, net, days, all, rates, update }: {
       }, 1800 + i * 900))
     })
   }
-  const call = (id: string) => {
-    setContact((c) => ({ ...c, [`${pick}|${id}`]: { s: 'yes', t: `booked by phone ${now()}` } }))
-    book(id)
-  }
   const unbook = (id: string) => update((a) => ({ ...a, [pick]: (a[pick] ?? []).filter((x) => x !== id) }))
 
   // Auto-fill: every open shift this week from this hospital's pool, cheapest first (float before travel).
@@ -99,9 +103,12 @@ export default function StaffingBoard({ h, net, days, all, rates, update }: {
   const inWeek = Object.entries(assigned).filter(([k]) => weekDays.has(Number(k.split('|')[2])))
   const bookedCost = inWeek.reduce((s, [, ids]) => s + ids.reduce((t, id) => t + (people[id]?.rate ?? 0) * SHIFT_HOURS, 0), 0)
   const bookedN = inWeek.reduce((s, [, ids]) => s + ids.length, 0)
+  const lastMinuteCost = bookedN * late * SHIFT_HOURS
+  const costDifference = lastMinuteCost - bookedCost
   const dlabel = (i: number) => new Date(days[i] + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })
-  const stColor = { wait: '#f59e0b', yes: 'var(--good)', no: '#c3c7ce' }
-  const pending = cands.filter((c) => !contact[`${pick}|${c.id}`]).slice(0, 3)
+  const selectable = cands.filter((c) => !contact[`${pick}|${c.id}`] && short > 0)
+  const selectedPending = cands.filter((c) => selected.has(c.id) && !contact[`${pick}|${c.id}`])
+  const preview = cands.find((c) => c.id === previewId) ?? cands[0]
 
   return (
     <>
@@ -130,7 +137,7 @@ export default function StaffingBoard({ h, net, days, all, rates, update }: {
                   const added = (assigned[k] ?? []).length
                   const cls = x.short ? heatClass(x.short) : added ? 'hok' : 'h0'
                   return (
-                    <td key={d} className={`c ${cls} ${k === pick ? 'pick' : ''}`} onClick={() => setPick(k)}
+                    <td key={d} className={`c ${cls} ${k === pick ? 'pick' : ''}`} onClick={() => { setPick(k); setSelected(new Set()); setPreviewId(null) }}
                       title={`${x.need} needed · ${x.have - added} scheduled · ${added} added`}>
                       {x.short ? `−${x.short}` : added ? '✓' : '·'}
                     </td>
@@ -143,7 +150,9 @@ export default function StaffingBoard({ h, net, days, all, rates, update }: {
         <div className="bc-legend">
           <span><i className="h0" />covered</span><span><i className="h1" />1 short</span><span><i className="h2" />2–3</span><span><i className="h3" />4+</span><span><i className="hok" />filled here</span>
           <span className="bc-sp" />
-          <span>Booked this week: <b className="mono">{bookedN}</b> shifts, {usd(bookedCost)} (about {usd(bookedN * late * SHIFT_HOURS)} last minute)</span>
+          <span>Booked this week: <b className="mono">{bookedN}</b> shifts · {costDifference >= 0
+            ? <>estimated savings <b>{usd(costDifference)}</b> vs last-minute booking</>
+            : <>estimated <b>{usd(-costDifference)}</b> more than last-minute booking</>}</span>
         </div>
       </section>
 
@@ -154,9 +163,7 @@ export default function StaffingBoard({ h, net, days, all, rates, update }: {
           <h2>{fmtDay(days[pd])} · {pu} {ph}</h2>
           <span className="mono" style={{ color: short ? 'var(--bad)' : 'var(--good)' }}>{short ? `${short} short` : 'covered'}</span>
           {booked.length > 0 && <span className="mono" style={{ color: 'var(--good)' }}>{booked.length} booked</span>}
-          <span className="mut">who to ask, in order: qualified, free that {ph === 'night' ? 'night' : 'day'}, under 4 shifts that week</span>
           <span className="bc-sp" />
-          <button className="bc-btn sm" disabled={!short || !pending.length} onClick={() => text(pending.map((p) => p.id))}>Text top {pending.length || 3} at once</button>
         </div>
         {booked.length > 0 && (
           <div className="bc-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -164,26 +171,44 @@ export default function StaffingBoard({ h, net, days, all, rates, update }: {
             {booked.map((id) => <span key={id} className="bc-chip">{people[id]?.name ?? id}{people[id] && people[id].home !== h.id ? ` (${shortName(net.hospitals.find((x) => x.id === people[id].home)?.name ?? '')})` : ''}<button aria-label="Remove" onClick={() => unbook(id)}>×</button></span>)}
           </div>
         )}
-        {cands.map((c, i) => {
-          const st = contact[`${pick}|${c.id}`]
-          return (
-            <div key={c.id} className="bc-row" style={{ gridTemplateColumns: '22px 1.4fr 1.4fr 70px 150px 130px' }}>
-              <span className="mono mut">{i + 1}</span>
-              <div><div style={{ fontWeight: 500 }}>{c.name}</div><div className="mut" style={{ fontSize: 12 }}>{c.kind.replace(/ \(.*\)/, '')} · {c.units.join(', ')}</div></div>
-              <span style={{ color: 'var(--ink2)' }}>{c.note}</span>
-              <span className="mono" style={{ color: 'var(--ink2)' }}>${Math.round(c.rate)}/h</span>
-              <span style={{ fontSize: 12, color: st ? (st.s === 'yes' ? 'var(--good)' : 'var(--ink2)') : 'var(--ink3)' }}>
-                <i className="bc-dot" style={{ background: st ? stColor[st.s] : '#e6e8ec' }} />{st ? st.t : 'not asked'}
-              </span>
-              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
-                <button className="bc-btn sm" disabled={!!st || !short} onClick={() => text([c.id])}>Text</button>
-                <button className="bc-btn sm pri" disabled={st?.s === 'yes' || st?.s === 'wait' || !short} onClick={() => call(c.id)}>Call</button>
-              </div>
-            </div>
-          )
-        })}
-        {!cands.length && <div className="bc-row bc-note" style={{ display: 'block' }}>No one free and qualified for this shift. Post it to the float pool or ask an agency.</div>}
-        <div className="bc-row bc-note" style={{ display: 'block' }}>Texts and calls are simulated. Preview: “{shortName(h.name)} needs {pu} RNs {fmtDay(days[pd])}, {ph === 'night' ? '19:00–07:00' : '07:00–19:00'}. Reply YES to take it.” Need = base staffing + forecast extra patients ÷ patients per RN.</div>
+        <div className="outreach-body staffing-contact-body">
+          <div className="ptable-wrap">
+            <table className="ptable">
+              <thead><tr>
+                <th><input type="checkbox" aria-label="Select all nurses to text" checked={selectable.length > 0 && selectedPending.length === selectable.length}
+                  onChange={(e) => setSelected(e.target.checked ? new Set(selectable.map((c) => c.id)) : new Set())} /></th>
+                <th>Nurse</th><th>Qualified units</th><th>Availability</th><th>Rate</th><th>Status</th>
+              </tr></thead>
+              <tbody>
+                {cands.map((c) => {
+                  const st = contact[`${pick}|${c.id}`]
+                  const chosen = preview?.id === c.id
+                  return (
+                    <tr key={c.id} className={chosen ? 'sel' : ''} onClick={() => setPreviewId(c.id)}>
+                      <td onClick={(e) => e.stopPropagation()}><input type="checkbox" disabled={!!st || !short} checked={selected.has(c.id)}
+                        onChange={() => setSelected((s) => { const next = new Set(s); if (next.has(c.id)) next.delete(c.id); else next.add(c.id); return next })} /></td>
+                      <td>{c.name}<div className="mut" style={{ fontSize: 11 }}>{c.kind.replace(/ \(.*\)/, '')}</div></td>
+                      <td>{c.units.join(', ')}</td><td>{c.note}</td><td className="mono">${Math.round(c.rate)}/h</td>
+                      <td className={st?.s === 'yes' ? 'okc' : 'muted'}>{st?.t ?? 'Not contacted'}</td>
+                    </tr>
+                  )
+                })}
+                {!cands.length && <tr><td colSpan={6}>No one free and qualified for this shift. Post it to the float pool or ask an agency.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+          <aside className="msg">
+            <b>Message preview</b>
+            {preview ? <>
+              <div className="muted small">To {preview.name} by text (simulated)</div>
+              <div className="bubble sms">Hi {preview.name.split(' ')[0]}, {shortName(h.name)} needs {short} RN{short === 1 ? '' : 's'} for {fmtDay(days[pd])}, {ph === 'night' ? '19:00–07:00' : '07:00–19:00'}. Are you available? Reply YES to accept.</div>
+            </> : <div className="muted small">Select an available nurse to preview the text.</div>}
+            <button className="primary" disabled={!short || !selectedPending.length} onClick={() => text(selectedPending.map((c) => c.id))}>
+              Text {selectedPending.length} selected (simulated)
+            </button>
+            <div className="muted small">Texts and replies are simulated. The roster is an example; no real messages are sent.</div>
+          </aside>
+        </div>
       </section>
     </>
   )

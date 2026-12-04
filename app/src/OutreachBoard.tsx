@@ -37,8 +37,6 @@ export default function OutreachBoard({ h, sent, setSent }: {
   const sentCount = list.filter((p) => sent[`${trigger}|${p.id}`]).length
   return (
     <div className="outreachb">
-      <div className="sim-banner">Connected to: EHR (simulated patients: made-up names, 555 numbers, example.com emails; conditions follow
-        this area's real CDC health rates). Messages are simulated: nothing is sent.</div>
       <div className="row">
         {(['virus', 'air', 'followup'] as Trigger[]).map((t) => (
           <button key={t} className={trigger === t ? 'active' : ''} onClick={() => { setTrigger(t); setSel(new Set()); setPreview(null) }}>

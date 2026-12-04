@@ -185,6 +185,8 @@ button.link { background: none; border: none; color: var(--muted); padding: 0 4p
 .dot.free { background: var(--obs); } .dot.busy { background: var(--accent); }
 .toast { padding: 7px 10px; border-radius: 8px; background: rgba(95,179,255,.12); font-size: 12.5px; margin: 6px 0; cursor: pointer; }
 .outreach-body { display: grid; grid-template-columns: 1fr 320px; gap: 12px; }
+.staffing-contact-body tbody tr { cursor: pointer; }
+.staffing-contact-body .ptable { min-width: 620px; }
 .ptable-wrap { max-height: 560px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; }
 .ptable { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 .ptable th { position: sticky; top: 0; background: var(--panel); text-align: left; padding: 6px; color: var(--muted); font-weight: 500; }
