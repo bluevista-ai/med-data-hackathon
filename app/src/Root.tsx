@@ -5,6 +5,7 @@ import NetworkView from './NetworkView'
 import Overview from './Overview'
 import StaffingBoard from './StaffingBoard'
 import OutreachBoard from './OutreachBoard'
+import ForecastPage from './ForecastPage'
 import { useJson } from './data'
 import type { DriversFile, ForecastFile, NetworkFile, ScoresFile, StaffingDefaults } from './types'
 import { openIn, shortName, type AllAssigned } from './netmath'
@@ -114,7 +115,7 @@ export default function Root() {
             const n = openOf(x.id)
             return (
               <button key={x.id} className={`bc-item sm ${current?.id === x.id ? 'sel' : ''}`}
-                onClick={() => openHospital(x.id, tab === 'explore' ? 'overview' : tab)}>
+                onClick={() => openHospital(x.id, tab)}>
                 <span>{shortName(x.name)}</span><span className="mono" style={{ color: n >= 10 ? 'var(--bad)' : 'var(--ink3)' }}>{n}</span>
               </button>
             )
@@ -144,6 +145,6 @@ export default function Root() {
       forecast={forecast.data} reach={reachOf(h.id)} go={setTab} />}
     {tab === 'staffing' && <StaffingBoard h={h} net={net.data} days={days} all={assigned} rates={rates} update={updateFor(h.id)} />}
     {tab === 'patients' && <>{head('Patients and outreach')}<div className="bc-panel bc-pad"><OutreachBoard h={h} sent={sent[h.id] ?? {}} setSent={(x) => setSentAll({ ...sent, [h.id]: x })} /></div></>}
-    {tab === 'explore' && <App embedHospitalId={h.id} />}
-  </>, tab === 'explore')
+    {tab === 'explore' && <ForecastPage h={h} forecast={forecast.data} drivers={drivers.data} scores={scores.data} defaults={staffing.data} go={setTab} />}
+  </>)
 }

@@ -4,7 +4,7 @@ import { areaChange, gaps, lateRateOf, openIn, planMoves, shortName, usd, type A
 import { heatClass } from './Overview'
 
 // Real locations; two Utah hospitals sit ~30 miles apart, so their circles are nudged apart (px) with a leader line.
-const GEO: Record<string, { lat: number; lon: number; dx?: number; dy?: number }> = {
+export const GEO: Record<string, { lat: number; lon: number; dx?: number; dy?: number }> = {
   '460010': { lat: 40.66, lon: -111.89, dx: -44, dy: -46 },
   '460001': { lat: 40.23, lon: -111.66, dx: 48, dy: 30 },
   '460021': { lat: 37.10, lon: -113.58 },
