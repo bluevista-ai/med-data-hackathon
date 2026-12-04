@@ -1,110 +1,138 @@
-import { useMemo, useState } from 'react'
-import type { NetHospital, PoolNurse, StaffingDefaults } from './types'
-import { HALVES, SHIFT_HOURS, UNITS, cellKey, fmtDay, gaps, scheduled, usd } from './netmath'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { NetHospital, NetworkFile } from './types'
+import { HALVES, SHIFT_HOURS, UNITS, cellKey, fmtDay, gaps, lateRateOf, peopleOf, scheduled, shortName, usd, usedSet, type AllAssigned, type Person, type Rates } from './netmath'
+import { heatClass } from './Overview'
 
-// Week schedule by unit and shift. Red = short of what the forecast says you'll need.
-// Drag a float or travel nurse onto a red shift (or click the nurse, then the shift).
-export default function StaffingBoard({ h, days, assigned, setAssigned, defaults }: {
-  h: NetHospital; days: string[]; assigned: Record<string, string[]>
-  setAssigned: (a: Record<string, string[]>) => void; defaults: StaffingDefaults | null
+type Contact = { s: 'wait' | 'yes' | 'no'; t: string }
+const now = () => new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+// Simulated replies: the same person always answers the same way, so the demo is repeatable.
+const saysYes = (id: string) => [...id].reduce((s, c) => s + c.charCodeAt(0), 0) % 3 !== 0
+
+// Staffing (C3 schedule first): the open-shift board, and for the shift you click, who to ask in order.
+export default function StaffingBoard({ h, net, days, all, rates, update }: {
+  h: NetHospital; net: NetworkFile; days: string[]; all: AllAssigned; rates: Rates
+  update: (fn: (a: Record<string, string[]>) => Record<string, string[]>) => void
 }) {
+  const assigned = all[h.id] ?? {}
   const [week, setWeek] = useState(0)
-  const [picked, setPicked] = useState<string | null>(null)
-  const [msg, setMsg] = useState<string | null>(null)
   const dayIdx = [0, 1, 2, 3, 4, 5, 6].map((d) => d + 7 * week)
   const g = useMemo(() => gaps(h, assigned, dayIdx), [h, assigned, week]) // eslint-disable-line react-hooks/exhaustive-deps
   const open = g.reduce((s, x) => s + x.short, 0)
-  const top = [...g].filter((x) => x.short > 0).sort((a, b) => b.short - a.short).slice(0, 3)
-  const rates = defaults?.hourly_rate_usd ?? { staff_rn: 45, overtime_rn: 67.5, agency_rn: 90.54 }
-  const lateRate = 0.5 * (rates.overtime_rn ?? 67.5) + 0.5 * (rates.agency_rn ?? 90.54)
-  const poolById = Object.fromEntries(h.pool.map((p) => [p.id, p]))
-  const filled = Object.entries(assigned).filter(([k]) => dayIdx.includes(Number(k.split('|')[2])))
-  const bookedCost = filled.reduce((s, [, ids]) => s + ids.reduce((t, id) => t + (poolById[id]?.rate ?? 0) * SHIFT_HOURS, 0), 0)
-  const filledLateCost = filled.reduce((s, [, ids]) => s + ids.length * lateRate * SHIFT_HOURS, 0)
-  const openLateCost = open * lateRate * SHIFT_HOURS
+  const worstKey = () => { const w = [...g].sort((a, b) => b.short - a.short)[0]; return cellKey(w.unit, w.half, w.day) }
+  const [pick, setPick] = useState<string>(worstKey)
+  const [contact, setContact] = useState<Record<string, Contact>>({})
+  const [posted, setPosted] = useState<Record<string, number>>({})
+  const [msg, setMsg] = useState<string | null>(null)
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  useEffect(() => { if (!dayIdx.includes(Number(pick.split('|')[2]))) setPick(worstKey()) }, [week]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const busy = (p: PoolNurse, day: number) => Object.entries(assigned).some(([k, ids]) => Number(k.split('|')[2]) === day && ids.includes(p.id))
-  const assign = (poolId: string, unit: string, half: string, day: number) => {
-    const p = poolById[poolId]
-    if (!p) return
-    if (!p.units.includes(unit)) return setMsg(`${p.name} isn't qualified for ${unit}.`)
-    if (!p.available.includes(day)) return setMsg(`${p.name} isn't available ${fmtDay(days[day])}.`)
-    if (busy(p, day)) return setMsg(`${p.name} is already booked ${fmtDay(days[day])}.`)
-    const k = cellKey(unit, half, day)
-    setAssigned({ ...assigned, [k]: [...(assigned[k] ?? []), poolId] })
-    setMsg(`${p.name} booked: ${unit}, ${fmtDay(days[day])} ${half}.`)
-    setPicked(null)
+  const people = useMemo(() => peopleOf(net.hospitals, rates), [net, rates])
+  const used = usedSet(all)
+  const late = lateRateOf(rates)
+  const [pu, ph, pdS] = pick.split('|'), pd = Number(pdS)
+  const need = h.need_per_shift[pu]?.[pd] ?? 0
+  const base = scheduled(h, pu, ph, pd)
+  const booked = assigned[pick] ?? []
+  const short = Math.max(0, need - base - booked.length)
+
+  // Who to ask: float nurses (cheapest first), then staff nurses off that day (fewest shifts that week, overtime), then travel.
+  const weekDays = new Set(dayIdx)
+  const cands = useMemo(() => {
+    const out: (Person & { note: string; order: number })[] = []
+    for (const p of h.pool) {
+      if (!p.units.includes(pu) || !p.available.includes(pd) || used.has(`${p.id}|${pd}`)) continue
+      const float = p.kind.startsWith('Float')
+      const free = p.available.filter((d) => weekDays.has(d)).length
+      out.push({ ...people[p.id], note: float ? `float · free ${free} days this week` : 'agency · books in 1 day', order: float ? p.rate : 1000 + p.rate })
+    }
+    for (const n of h.nurses) {
+      if (n.unit !== pu || n.shifts.includes(pd) || used.has(`${n.id}|${pd}`)) continue
+      const wk = n.shifts.filter((d) => weekDays.has(d)).length
+      if (wk >= 4) continue
+      out.push({ ...people[n.id], note: `${n.shift} nurse · ${wk} shift${wk === 1 ? '' : 's'} this week`, order: 100 + wk + (n.shift === ph ? 0 : 0.5) })
+    }
+    return out.sort((a, b) => a.order - b.order).slice(0, 7)
+  }, [h, pick, all, week]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const book = (id: string, k = pick) => update((a) => (a[k]?.includes(id) ? a : { ...a, [k]: [...(a[k] ?? []), id] }))
+  const text = (ids: string[]) => {
+    const k = pick
+    setContact((c) => ({ ...c, ...Object.fromEntries(ids.map((id) => [`${k}|${id}`, { s: 'wait', t: `texted ${now()}` } as Contact])) }))
+    ids.forEach((id, i) => {
+      timers.current.push(window.setTimeout(() => {
+        const yes = saysYes(id)
+        setContact((c) => ({ ...c, [`${k}|${id}`]: { s: yes ? 'yes' : 'no', t: yes ? `said yes ${now()}` : 'declined' } }))
+        if (yes) book(id, k)
+      }, 1800 + i * 900))
+    })
   }
-  const unassign = (k: string, id: string) => setAssigned({ ...assigned, [k]: (assigned[k] ?? []).filter((x) => x !== id) })
-  const autoFill = () => {
-    const next = { ...assigned }
-    const used = new Set(Object.entries(next).flatMap(([k, ids]) => ids.map((id) => `${id}|${k.split('|')[2]}`)))
-    for (const x of [...g].sort((a, b) => b.short - a.short)) {
-      let short = x.short
+  const call = (id: string) => {
+    setContact((c) => ({ ...c, [`${pick}|${id}`]: { s: 'yes', t: `booked by phone ${now()}` } }))
+    book(id)
+  }
+  const unbook = (id: string) => update((a) => ({ ...a, [pick]: (a[pick] ?? []).filter((x) => x !== id) }))
+
+  // Auto-fill: every open shift this week from this hospital's pool, cheapest first (float before travel).
+  const fillPlan = () => {
+    const u = usedSet(all), adds: { k: string; id: string }[] = []
+    for (const x of [...g].filter((y) => y.short > 0).sort((a, b) => b.short - a.short)) {
+      let s = x.short
       for (const p of [...h.pool].sort((a, b) => a.rate - b.rate)) {
-        if (short <= 0) break
-        if (!p.units.includes(x.unit) || !p.available.includes(x.day) || used.has(`${p.id}|${x.day}`)) continue
-        const k = cellKey(x.unit, x.half, x.day)
-        next[k] = [...(next[k] ?? []), p.id]
-        used.add(`${p.id}|${x.day}`)
-        short--
+        if (s <= 0) break
+        if (!p.units.includes(x.unit) || !p.available.includes(x.day) || u.has(`${p.id}|${x.day}`)) continue
+        u.add(`${p.id}|${x.day}`); adds.push({ k: cellKey(x.unit, x.half, x.day), id: p.id }); s--
       }
     }
-    setAssigned(next)
-    setMsg('Filled what the pool can cover, cheapest nurses first. The rest still needs overtime, agency or new hires.')
+    return adds
+  }
+  const plan = fillPlan()
+  const autoFill = () => {
+    update((a) => { const n = { ...a }; for (const x of plan) n[x.k] = [...(n[x.k] ?? []), x.id]; return n })
+    setMsg(`Booked ${plan.length} shifts from the pool, cheapest first. ${open - plan.length} still need overtime or agency.`)
+  }
+  const post = () => {
+    setPosted({ ...posted, [week]: open })
+    setMsg(`Posted ${open} open shifts to the ${net.network} float pool app. Nurses can claim them there (simulated).`)
   }
 
+  const inWeek = Object.entries(assigned).filter(([k]) => weekDays.has(Number(k.split('|')[2])))
+  const bookedCost = inWeek.reduce((s, [, ids]) => s + ids.reduce((t, id) => t + (people[id]?.rate ?? 0) * SHIFT_HOURS, 0), 0)
+  const bookedN = inWeek.reduce((s, [, ids]) => s + ids.length, 0)
+  const dlabel = (i: number) => new Date(days[i] + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric' })
+  const stColor = { wait: '#f59e0b', yes: 'var(--good)', no: '#c3c7ce' }
+  const pending = cands.filter((c) => !contact[`${pick}|${c.id}`]).slice(0, 3)
+
   return (
-    <div className="staffing">
-      <div className="sim-banner">Connected to: staffing system (simulated roster). Needs come from the real forecast:
-        base staffing + expected extra patients ÷ patients per nurse.</div>
-      <div className="staff-top">
-        <div>
-          <div className="headline-text">
-            {open > 0
-              ? <>The week of {fmtDay(days[dayIdx[0]])} has <b className="bad">{open} open nurse shifts</b>.{' '}
-                  {top.map((x) => `${fmtDay(days[x.day])} ${x.half} ${x.unit} needs ${x.short} more`).join('; ')}.</>
-              : <>The week of {fmtDay(days[dayIdx[0]])} is fully staffed for the forecast.</>}
-          </div>
-          <div className="muted small">Booked from the pool now: {usd(bookedCost)} (vs {usd(filledLateCost)} last minute).
-            {open > 0 && <> Covering the remaining {open} shifts last minute would cost about {usd(openLateCost)}.</>}</div>
+    <>
+      <header className="bc-head">
+        <div><div className="pre">{h.name} · {h.city}, {h.state}</div><h1>Staffing</h1></div>
+        <span className="bc-sp" />
+        <div className="bc-seg" role="group" aria-label="Week">
+          <button className={week === 0 ? 'on' : ''} onClick={() => setWeek(0)}>This week</button>
+          <button className={week === 1 ? 'on' : ''} onClick={() => setWeek(1)}>Next week</button>
         </div>
-        <div className="row">
-          <button className={week === 0 ? 'active' : ''} onClick={() => setWeek(0)}>This week</button>
-          <button className={week === 1 ? 'active' : ''} onClick={() => setWeek(1)}>Next week</button>
-          <button onClick={autoFill}>Auto-fill from pool</button>
-        </div>
-      </div>
-      {msg && <div className="toast" onClick={() => setMsg(null)}>{msg}</div>}
-      <div className="staff-body">
-        <table className="grid">
-          <thead>
-            <tr><th></th>{dayIdx.map((d) => <th key={d}>{fmtDay(days[d])}</th>)}</tr>
-          </thead>
+        <button className="bc-btn" onClick={post} disabled={!open || posted[week] === open}>{posted[week] === open && open ? `Posted ${open}` : 'Post to float pool'}</button>
+        <button className="bc-btn pri" onClick={autoFill} disabled={!plan.length}>Auto-fill {plan.length} shift{plan.length === 1 ? '' : 's'}</button>
+      </header>
+
+      <section className="bc-panel bc-pad">
+        <div className="bc-h2"><h2>Open shifts, {fmtDay(days[dayIdx[0]])} – {fmtDay(days[dayIdx[6]])}</h2>
+          <span className="mut">{open} open · click a shift to see who to ask</span></div>
+        <table className="bc-heat big mono" style={{ marginTop: 10 }}>
+          <thead><tr><th />{dayIdx.map((d) => <th key={d}>{dlabel(d)}</th>)}</tr></thead>
           <tbody>
-            {UNITS.map((unit) => HALVES.map((half) => (
-              <tr key={unit + half}>
-                <td className="rowhead">{unit}<span className="muted"> · {half}</span></td>
+            {UNITS.map((u) => HALVES.map((hf) => (
+              <tr key={u + hf}><td className="rh">{u} {hf}</td>
                 {dayIdx.map((d) => {
-                  const k = cellKey(unit, half, d)
-                  const need = h.need_per_shift[unit]?.[d] ?? 0
-                  const base = scheduled(h, unit, half, d)
-                  const extra = assigned[k] ?? []
-                  const have = base + extra.length
-                  const short = Math.max(0, need - have)
+                  const k = cellKey(u, hf, d)
+                  const x = g.find((y) => y.unit === u && y.half === hf && y.day === d)!
+                  const added = (assigned[k] ?? []).length
+                  const cls = x.short ? heatClass(x.short) : added ? 'hok' : 'h0'
                   return (
-                    <td key={d} className={`cell ${short > 0 ? 'short' : 'ok'} ${picked ? 'droppable' : ''}`}
-                      onDragOver={(e) => e.preventDefault()}
-                      onDrop={(e) => assign(e.dataTransfer.getData('text/plain'), unit, half, d)}
-                      onClick={() => picked && assign(picked, unit, half, d)}
-                      title={`${need} needed · ${base} scheduled · ${extra.length} added`}>
-                      <div className="cnum">{have}/{need}</div>
-                      {short > 0 && <div className="cshort">−{short}</div>}
-                      {extra.map((id) => (
-                        <span key={id} className="chip" onClick={(e) => { e.stopPropagation(); unassign(k, id) }} title="Click to remove">
-                          {poolById[id]?.name.split(' ')[0]}
-                        </span>
-                      ))}
+                    <td key={d} className={`c ${cls} ${k === pick ? 'pick' : ''}`} onClick={() => setPick(k)}
+                      title={`${x.need} needed · ${x.have - added} scheduled · ${added} added`}>
+                      {x.short ? `−${x.short}` : added ? '✓' : '·'}
                     </td>
                   )
                 })}
@@ -112,22 +140,51 @@ export default function StaffingBoard({ h, days, assigned, setAssigned, defaults
             )))}
           </tbody>
         </table>
-        <aside className="pool">
-          <b>Nurse pool</b>
-          <div className="muted small">Drag onto a red shift, or click a nurse then a shift.</div>
-          {h.pool.map((p) => (
-            <div key={p.id} className={`poolcard ${picked === p.id ? 'picked' : ''}`} draggable
-              onDragStart={(e) => e.dataTransfer.setData('text/plain', p.id)} onClick={() => setPicked(picked === p.id ? null : p.id)}>
-              <div><b>{p.name}</b> <span className="muted small">{p.kind}</span></div>
-              <div className="small">{p.units.join(', ')} · {usd(p.rate)}/hr</div>
-              <div className="avail">{dayIdx.map((d) => (
-                <span key={d} className={`dot ${p.available.includes(d) ? (busy(p, d) ? 'busy' : 'free') : ''}`} title={fmtDay(days[d])} />
-              ))}</div>
+        <div className="bc-legend">
+          <span><i className="h0" />covered</span><span><i className="h1" />1 short</span><span><i className="h2" />2–3</span><span><i className="h3" />4+</span><span><i className="hok" />filled here</span>
+          <span className="bc-sp" />
+          <span>Booked this week: <b className="mono">{bookedN}</b> shifts, {usd(bookedCost)} (about {usd(bookedN * late * SHIFT_HOURS)} last minute)</span>
+        </div>
+      </section>
+
+      {msg && <div className="bc-toast" onClick={() => setMsg(null)}>{msg}</div>}
+
+      <section className="bc-panel">
+        <div className="bc-ph">
+          <h2>{fmtDay(days[pd])} · {pu} {ph}</h2>
+          <span className="mono" style={{ color: short ? 'var(--bad)' : 'var(--good)' }}>{short ? `${short} short` : 'covered'}</span>
+          {booked.length > 0 && <span className="mono" style={{ color: 'var(--good)' }}>{booked.length} booked</span>}
+          <span className="mut">who to ask, in order: qualified, free that {ph === 'night' ? 'night' : 'day'}, under 4 shifts that week</span>
+          <span className="bc-sp" />
+          <button className="bc-btn sm" disabled={!short || !pending.length} onClick={() => text(pending.map((p) => p.id))}>Text top {pending.length || 3} at once</button>
+        </div>
+        {booked.length > 0 && (
+          <div className="bc-row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <span className="mut">Booked:</span>
+            {booked.map((id) => <span key={id} className="bc-chip">{people[id]?.name ?? id}{people[id] && people[id].home !== h.id ? ` (${shortName(net.hospitals.find((x) => x.id === people[id].home)?.name ?? '')})` : ''}<button aria-label="Remove" onClick={() => unbook(id)}>×</button></span>)}
+          </div>
+        )}
+        {cands.map((c, i) => {
+          const st = contact[`${pick}|${c.id}`]
+          return (
+            <div key={c.id} className="bc-row" style={{ gridTemplateColumns: '22px 1.4fr 1.4fr 70px 150px 130px' }}>
+              <span className="mono mut">{i + 1}</span>
+              <div><div style={{ fontWeight: 500 }}>{c.name}</div><div className="mut" style={{ fontSize: 12 }}>{c.kind.replace(/ \(.*\)/, '')} · {c.units.join(', ')}</div></div>
+              <span style={{ color: 'var(--ink2)' }}>{c.note}</span>
+              <span className="mono" style={{ color: 'var(--ink2)' }}>${Math.round(c.rate)}/h</span>
+              <span style={{ fontSize: 12, color: st ? (st.s === 'yes' ? 'var(--good)' : 'var(--ink2)') : 'var(--ink3)' }}>
+                <i className="bc-dot" style={{ background: st ? stColor[st.s] : '#e6e8ec' }} />{st ? st.t : 'not asked'}
+              </span>
+              <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                <button className="bc-btn sm" disabled={!!st || !short} onClick={() => text([c.id])}>Text</button>
+                <button className="bc-btn sm pri" disabled={st?.s === 'yes' || st?.s === 'wait' || !short} onClick={() => call(c.id)}>Call</button>
+              </div>
             </div>
-          ))}
-        </aside>
-      </div>
-      <div className="muted small">Cells show scheduled/needed nurses. Patients per RN: {Object.entries({ ER: 4, ICU: 2, 'Med-Surg': 5 }).map(([u, r]) => `${u} ${r}`).join(', ')} (California Title 22). Rates: staff ${rates.staff_rn}/hr, float +15%, travel ${rates.agency_rn}/hr; last minute = half overtime, half agency. <span className="lbl ass">assumed</span></div>
-    </div>
+          )
+        })}
+        {!cands.length && <div className="bc-row bc-note" style={{ display: 'block' }}>No one free and qualified for this shift. Post it to the float pool or ask an agency.</div>}
+        <div className="bc-row bc-note" style={{ display: 'block' }}>Texts and calls are simulated. Preview: “{shortName(h.name)} needs {pu} RNs {fmtDay(days[pd])}, {ph === 'night' ? '19:00–07:00' : '07:00–19:00'}. Reply YES to take it.” Need = base staffing + forecast extra patients ÷ patients per RN.</div>
+      </section>
+    </>
   )
 }
