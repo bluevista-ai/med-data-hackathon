@@ -7,7 +7,7 @@ BlueVista's entry to the Daentra Healthcare Hackathon (December 2–5, 2026). Su
 - **Live site:** https://bluevista-ai.github.io/med-data-hackathon/ (live once the repo is public and Pages is on; see [What's left](#whats-left))
 - **Memo:** [docs/MEMO.md](docs/MEMO.md) ([PDF](docs/Upstream_Memo.pdf)) · **Scores:** [reports/model_scores.md](reports/model_scores.md) · **Every dataset checked:** [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md)
 
-**Contents:** [What we're trying to do](#what-were-trying-to-do) · [Ben: start here](#ben-start-here) · [What the app does](#what-the-app-does) · [Data sources](#data-sources) · [Rules](#rules) · [How it fits together](#how-it-fits-together) · [Results](#results) · [Run it](#run-it) · [What's left](#whats-left) · [Repo map](#repo-map)
+**Contents:** [What we're trying to do](#what-were-trying-to-do) · [Ben: start here](#ben-start-here) · [What the app does](#what-the-app-does) · [Data sources](#data-sources) · [What we considered and why](#what-we-considered-and-why) · [Rules](#rules) · [How it fits together](#how-it-fits-together) · [Results](#results) · [Run it](#run-it) · [What's left](#whats-left) · [Repo map](#repo-map)
 
 ## What we're trying to do
 Respiratory surges (flu, RSV, COVID) fill hospitals every winter, and hospitals mostly react after the beds are full: last-minute overtime and agency nurses cost far more than planned shifts, and many of the admissions were preventable with a flu shot or a check-in call a couple of weeks earlier.
@@ -81,7 +81,66 @@ All free and public. No API keys, no accounts, no patient data. Dataset IDs are 
 The app lists every source with its row count and download date on its Methods page (built from `app/public/data/sources.json`).
 
 ### Checked and dropped
-No free, current feed for **norovirus**, **pollen** or **overdose ER visits**, so they're out (decided 2026-12-02; no more searching). School calendars and TSA travel were also dropped. Details in [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md).
+See [What we considered and why](#what-we-considered-and-why) for every dataset, signal and direction we ruled out, with the reason.
+
+## What we considered and why
+Everything below was weighed between Dec 1 and Dec 3. Sources: the team's research notes in bluevista-brain (Solution Options, Data Check, National Data Pass), [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) and the measured scores in [reports/model_scores.md](reports/model_scores.md).
+
+### Project directions (six options → A + B)
+| Option | What it was | Decision and why |
+|---|---|---|
+| **A. Staffing early-warning** | Forecast admissions and beds 1–3 weeks ahead, turned into nurses and dollars | **Kept as the spine.** Best match to "leading indicator" and "right-size care"; strong weekly data (NHSN, ER, wastewater). Risk: the organizers' own example, so we stand out with the staffing translation and unusual signals. |
+| **B. Preventable surge alert** | Spot preventable admissions coming and reach people first | **Kept as the differentiator**, re-centered on *respiratory* surges. The heat/asthma version had no public weekly county outcomes to test against (Utah data check), so heat and air became a secondary trigger. |
+| C. Excess preventable use map | Counties with more preventable stays than their risk predicts | Not built: annual data, looks backward ("a report, not a forecast"). Its risk inputs live on as the community risk multiplier. |
+| D. Population surge forecaster | Fast-growing towns from permits, rents, jobs | Not built: changes over years, not weeks; hard to back-test by Friday. |
+| E. Closure shock absorber | Where patients go when a unit closes | Not built: a simulation more than a signal. |
+| F. Provider fraud flags | Unusual billing or prescribing | Not built: the user is a payer or government, not a hospital. |
+
+### Data and signals we dropped
+| Considered | Why it's out | What we use instead |
+|---|---|---|
+| Norovirus (stomach bugs) | Not on CDC's portal; WastewaterSCAN shows it but no free, current download | Measles wastewater (`akvg-8vrb`) as the extra virus |
+| Pollen | Only paid APIs (Google forecast-only, Ambee, The Weather Company) | – |
+| Overdose ER visits | Dashboard only (DOSE), ~3.5-month lag; deaths data is monthly and provisional | – |
+| RSV and COVID vaccination | Mostly national files, nothing by state and week | Flu vaccination by state and age (tested; see below) |
+| School calendars | No national dataset; state start dates would be guesses | Holidays in the season group |
+| TSA travel | National only, so it can't separate states | – |
+| Google Trends, Wikipedia symptom searches | Search data was history only in our check, not a dependable current feed | ER visit trends (NSSP) cover the same early signal |
+| Heat and asthma ER visits (as outcomes) | No public weekly county data (Utah has seasonal or annual counts only) | Respiratory admissions as the target; heat and air as triggers |
+| Archived weather *forecasts* | Don't go back far enough for a fair 1–3 week test | Observed weather up to the forecast date; forecasts only for alerts and the snowstorm scenario |
+| NOAA county weather grids | The AWS copy stops at February 2026 and has no snow | Open-Meteo archive at 61 population-weighted points |
+| County Health Rankings, USDA food access | Not wired in by the deadline; PLACES and SVI already cover chronic disease, age and poverty | PLACES + SVI in the risk multiplier |
+| Fast-food and gym counts | Weak evidence (mostly null across 71 studies); they mostly measure wealth and density | Measured health from PLACES (obesity, diabetes, inactivity) |
+| GLP-1 prescribing | Prescriber's address isn't the patient's; too new to show an effect on admissions | – (a possible access-gap layer later) |
+| 2020–22 hospital data | COVID-era seasons behave differently, and ER and wastewater data only start in 2022 | Training from 2022-10 |
+| Raw NHSN counts | Hospitals reporting fell from ~5,400 to ~2,000 in May–Oct 2024, so counts halve for no real reason | Per-100k and percent fields, with the gap flagged |
+
+### Feature groups: what made the default model
+Each group was scored by leaving it out of the full model ("gain": positive means it lowers the error) on the two held-out seasons. All 128 combinations are in the app as toggles.
+
+| Group | US gain | Utah | California | Decision and why |
+|---|---|---|---|---|
+| Season and calendar | – | – | – | **Always on.** The baseline everything else adds to. |
+| Viruses (wastewater + ER trend) | **+6.5%** | +4.7% | −1.9% | **On.** The biggest gain; wastewater rises 1–2 weeks before admissions. |
+| Weather (snow, cold, heat) | +1.6% | +2.6% | +0.9% | **On.** Small but consistent gain. |
+| Air (AQI, smoke) | −0.9% | −2.2% | −0.9% | **On.** Within noise for the forecast, and the same data drives the bad-air outreach trigger. |
+| Economy (unemployment claims) | −0.7% | −1.6% | −0.7% | **On.** Within noise; the first candidate to drop after the hackathon. |
+| Community risk | −1.0% | −1.9% | −1.3% | **On.** Within noise for the state forecast, but it's what scales area forecasts and ranks outreach. |
+| Protection (flu vaccination) | −2.1% | −3.5% | −2.2% | **Experimental (off).** Made the error worse; monthly data lags a month. Kept for the "vaccinate seniors" scenario. |
+| Discharge (nursing home staffing) | −1.3% | +1.5% | −4.9% | **Experimental (off).** Worse nationally; quarterly releases are too slow for a weekly forecast. Helps Utah a little. |
+
+### Model and product choices
+- **A best guess plus a likely range**, not a range alone: admins need one number to plan with; the range shows how sure we are.
+- **Shallow, heavily regularized LightGBM:** about 100 signals but only 2–3 seasons to learn from, so deeper trees overfit in the backtest.
+- **Virus "what-if" scenarios dropped:** pushed past what it has seen, the tree model read very high virus levels as a peak about to turn, so the results weren't believable. We kept "plan for the high end", a snowstorm and "vaccinate 10% more seniors" (arithmetic, labeled).
+- **Counties on the map, zips for outreach:** ER data comes by Health Service Area (groups of counties), so forecasts can't be finer than that.
+- **Nursing home staffing kept in the pipeline despite quarterly releases:** a slow pressure signal worth testing; it ended up experimental.
+- **Intermountain admin dashboard over the map-first national tool** (team meeting, Dec 3): judges see what a hospital admin would actually do (staff and reach patients). The national map stays behind "Explore any US hospital".
+
+### Why we kept what we kept
+- **It's free, public and current enough:** the signals that move the forecast (hospital data, ER trends, wastewater, weather, claims) update weekly or faster; profiles like PLACES and SVI change slowly by nature; the slow feeds (EPA air history, quarterly nursing home data) are labeled. No keys, and anyone can rerun the pipeline.
+- **It earned its place in a fair test:** groups stay in the default model only if leaving them out doesn't clearly lower the error on seasons the model never saw.
+- **It drives an action:** wastewater and ER trends move the forecast; air quality fires the bad-air message; community risk decides who to reach first; hospital beds and ER volume turn area forecasts into one hospital's patients and nurse shifts.
 
 ## Rules
 These keep the forecast honest and the demo safe. Don't break them without telling the team.
