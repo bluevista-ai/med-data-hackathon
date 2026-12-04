@@ -6,7 +6,7 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import type { AreaFile, ForecastFile, Hospital, TargetId } from './types'
 
 // Free basemap, no key needed.
-const BASEMAP = 'https://basemaps.cartocdn.com/gl/dark-matter-gl-style/style.json'
+const BASEMAP = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json'
 
 export interface ViewState {
   longitude: number

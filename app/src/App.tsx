@@ -79,7 +79,7 @@ export default function App({ embedHospitalId }: { embedHospitalId?: string } = 
     if (!mapReady || !initialId || !hospitals.data) return
     const h = hospitals.data.hospitals.find((x) => x.id === initialId)
     setInitialId(null)
-    if (h) claim(h, true)
+    if (h) claim(h, false) // jump (no animation) once the basemap is ready, so nothing interrupts it
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hospitals.data, mapReady, initialId])
 
@@ -291,11 +291,7 @@ export default function App({ embedHospitalId }: { embedHospitalId?: string } = 
           replay={replay}
           selectedHsa={selected?.hsa_id ?? null}
           showRisk={showRisk}
-          onMapLoad={() => {
-            setMapReady(true)
-            // If the view moved before the basemap finished loading, nudge it so the basemap draws.
-            setView((v) => ({ ...v, zoom: v.zoom + 0.0001, transitionDuration: 0 }))
-          }}
+          onMapLoad={() => setMapReady(true)}
           radarTiles={layersOn.radar ? radar : null}
           alerts={layersOn.alerts ? alerts : null}
           smokeUrl={layersOn.smoke ? `${import.meta.env.BASE_URL}data/smoke_${smokeDate ?? 'latest'}.geojson` : null}

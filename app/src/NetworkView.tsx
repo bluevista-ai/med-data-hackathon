@@ -16,7 +16,6 @@ export default function NetworkView({ net, onOpen, assignedFor }: {
   const totalExtra = rows.reduce((s, r) => s + Math.max(0, r.extra), 0)
   return (
     <div className="page">
-      <h1>{net.network}: next 2 weeks</h1>
       <p className="lead small2">Across {rows.length} hospitals: about <b>{Math.round(totalExtra)}</b> more patients in beds next week
         than now, and <b>{totalOpen}</b> nurse shifts still open in the next 7 days. Worst first.</p>
       <div className="cards">

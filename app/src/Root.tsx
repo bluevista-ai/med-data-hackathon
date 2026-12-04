@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import App from './App'
 import Login from './Login'
 import NetworkView from './NetworkView'
@@ -71,48 +71,78 @@ export default function Root() {
       onExplore={() => setSession({ kind: 'explore' })} />
   }
   const days = net.data.days
-  const header = (title: string, sub?: string) => (
-    <header className="dash-head">
-      <div className="brand">Surge Watch</div>
-      <div className="crumbs">
-        {(session.kind === 'network' || (session.kind === 'hospital' && session.viaNetwork)) &&
-          <button className="link-btn" onClick={() => setSession({ kind: 'network' })}>{net.data!.network}</button>}
-        {session.kind === 'hospital' && session.viaNetwork && <span className="muted">›</span>}
-        <b>{title}</b>{sub && <span className="muted small"> {sub}</span>}
-      </div>
-      <div className="row">
-        <span className="demo-pill" title={net.data!.note}>Demo · simulated patients and staff</span>
-        <button onClick={reset}>Reset demo</button>
-        <button onClick={() => setSession({ kind: 'login' })}>Log out</button>
-      </div>
-    </header>
+  const isNetAdmin = session.kind === 'network' || (session.kind === 'hospital' && session.viaNetwork)
+  const current = session.kind === 'hospital' ? net.data.hospitals.find((x) => x.id === session.id) : undefined
+  const trendFor = (id: string) => {
+    const x = net.data!.hospitals.find((y) => y.id === id)!
+    const f = x.area_forecast?.[1]
+    const pct = x.area_latest && f ? 100 * (f / x.area_latest - 1) : null
+    return pct === null ? 'steady' : pct >= 15 ? 'rising' : pct <= -10 ? 'falling' : 'steady'
+  }
+  const ICONS: Record<string, string> = { overview: '◎', staffing: '▦', patients: '✉', explore: '◍' }
+
+  // Stripe-style shell: sidebar navigation on the left, page on the right.
+  const shell = (title: string, sub: string, body: ReactNode, flush = false) => (
+    <div className="app">
+      <aside className="sidenav">
+        <div className="brand">Surge Watch</div>
+        <button className="scope" onClick={() => { if (isNetAdmin) setSession({ kind: 'network' }) }} title={isNetAdmin ? 'Network overview' : ''}>
+          <span className="s1">{current && !isNetAdmin ? current.name : net.data!.network}</span>
+          <span className="s2">{isNetAdmin ? `Network admin · ${net.data!.hospitals.length} hospitals` : `Hospital admin · ${current?.city}, ${current?.state}`}</span>
+        </button>
+        {isNetAdmin && (
+          <button className={`navitem ${session.kind === 'network' ? 'active' : ''}`} onClick={() => setSession({ kind: 'network' })}>
+            <span className="ic">⌂</span>Network overview
+          </button>
+        )}
+        {current && <>
+          <div className="navlabel">{current.name}</div>
+          {TABS.map((t) => (
+            <button key={t.id} className={`navitem ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+              <span className="ic">{ICONS[t.id]}</span>{t.label}
+            </button>
+          ))}
+        </>}
+        {isNetAdmin && <>
+          <div className="navlabel">Hospitals</div>
+          {net.data!.hospitals.map((x) => (
+            <button key={x.id} className={`navitem ${current?.id === x.id ? 'active' : ''}`}
+              onClick={() => { setSession({ kind: 'hospital', id: x.id, viaNetwork: true }); if (tab === 'explore') setTab('overview') }}>
+              <span className="ic">·</span>{x.name}<span className={`dot2 ${trendFor(x.id)}`} title={trendFor(x.id)} />
+            </button>
+          ))}
+        </>}
+        <div className="sidefoot">
+          <span className="demo-pill" title={net.data!.note}>Demo · simulated patients and staff</span>
+          <button className="navitem" onClick={reset}><span className="ic">↺</span>Reset demo</button>
+          <button className="navitem" onClick={() => setSession({ kind: 'login' })}><span className="ic">⇥</span>Log out</button>
+        </div>
+      </aside>
+      <main className="main">
+        <header className="mainhead">
+          <h1>{title}</h1><span className="sub">{sub}</span>
+          <span className="spacer" />
+          <span className="sub">Week of {new Date(days[0] + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · public data + simulated EHR</span>
+        </header>
+        <div className={`dash-body ${flush ? 'flush' : ''}`}>{body}</div>
+      </main>
+    </div>
   )
 
   if (session.kind === 'network') {
-    return (
-      <div className="dash">
-        {header('Network admin', `· ${net.data.hospitals.length} hospitals`)}
-        <NetworkView net={net.data} assignedFor={(id) => assigned[id] ?? {}}
-          onOpen={(id) => { setSession({ kind: 'hospital', id, viaNetwork: true }); setTab('overview') }} />
-      </div>
-    )
+    return shell('Network overview', `${net.data.network} · next 2 weeks`,
+      <NetworkView net={net.data} assignedFor={(id) => assigned[id] ?? {}}
+        onOpen={(id) => { setSession({ kind: 'hospital', id, viaNetwork: true }); setTab('overview') }} />)
   }
 
-  const h = net.data.hospitals.find((x) => x.id === session.id)
+  const h = current
   if (!h) return <div className="page">Hospital not in the demo network. <button onClick={() => setSession({ kind: 'login' })}>Back</button></div>
-  return (
-    <div className="dash">
-      {header(h.name, `· ${h.city}, ${h.state} · ${h.beds} beds`)}
-      <nav className="tabsbar">
-        {TABS.map((t) => <button key={t.id} className={tab === t.id ? 'active' : ''} onClick={() => setTab(t.id)}>{t.label}</button>)}
-      </nav>
-      <div className={`dash-body ${tab === 'explore' ? 'flush' : ''}`}>
-        {tab === 'overview' && <Overview h={h} assigned={assigned[h.id] ?? {}} forecast={forecast.data} drivers={drivers.data} scores={scores.data} go={setTab} />}
-        {tab === 'staffing' && <div className="page"><StaffingBoard h={h} days={days} assigned={assigned[h.id] ?? {}} defaults={staffing.data}
-          setAssigned={(a) => setAssignedAll({ ...assigned, [h.id]: a })} /></div>}
-        {tab === 'patients' && <div className="page"><OutreachBoard h={h} sent={sent[h.id] ?? {}} setSent={(x) => setSentAll({ ...sent, [h.id]: x })} /></div>}
-        {tab === 'explore' && <App embedHospitalId={h.id} />}
-      </div>
-    </div>
-  )
+  const label = TABS.find((t) => t.id === tab)?.label ?? 'Overview'
+  return shell(label, `${h.name} · ${h.city}, ${h.state} · ${h.beds} beds`, <>
+    {tab === 'overview' && <Overview h={h} assigned={assigned[h.id] ?? {}} forecast={forecast.data} drivers={drivers.data} scores={scores.data} go={setTab} />}
+    {tab === 'staffing' && <div className="page"><StaffingBoard h={h} days={days} assigned={assigned[h.id] ?? {}} defaults={staffing.data}
+      setAssigned={(a) => setAssignedAll({ ...assigned, [h.id]: a })} /></div>}
+    {tab === 'patients' && <div className="page"><OutreachBoard h={h} sent={sent[h.id] ?? {}} setSent={(x) => setSentAll({ ...sent, [h.id]: x })} /></div>}
+    {tab === 'explore' && <App embedHospitalId={h.id} />}
+  </>, tab === 'explore')
 }
