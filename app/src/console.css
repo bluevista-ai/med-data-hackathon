@@ -85,6 +85,7 @@
 .bc-map-leader { position: absolute; left: 0; top: 0; height: 1px; background: #c3c7ce; transform-origin: left center; pointer-events: none; }
 .bc-map-origin { position: absolute; left: -2.5px; top: -2.5px; width: 5px; height: 5px; border-radius: 50%; background: #9aa1ab; }
 .bc-pin { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; padding: 0; }
+.bc .bc-pin, .bc .bc-pin:hover { background: transparent; border: 0; border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .bc-pin .c { border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid; }
 .bc-pin .t { background: #fff; border-radius: 6px; padding: 3px 7px; font-size: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.08); white-space: nowrap; color: var(--ink); }
 .bc-pin.on .t { font-weight: 600; }
