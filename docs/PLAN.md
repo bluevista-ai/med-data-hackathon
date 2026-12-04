@@ -401,6 +401,55 @@ Built alongside Phases 1–3, against the data contract.
   - executive: trend, beds and preventable admissions in reach
 - **Calmer layout:** the data-sources panel is collapsed into a slim tab, "Change hospital" sits in the top bar, and the top bar wraps on narrower screens.
 
+## Phase 5b – Intermountain admin dashboard (from the 2026-12-03 team meeting)
+Source: Circleback "ER surge dashboard planning" (2026-12-03, filed in bluevista-brain). The team decided to make the main view a hospital-admin dashboard for a simulated Intermountain Health network. The decisions were:
+- surge forecast
+- nurse scheduling with drag-and-drop shift filling
+- outreach to flagged high-risk patients, simulated SMS/email, on fake data
+- the map set aside
+
+### What carries over unchanged
+- **The real forecast and fair backtest** (16–51% better than baselines): the meeting assumed judges won't back-test, but the brief asks for a baseline comparison, so this stays the engine behind every number. It's our strongest evidence, and it's already done.
+- **Factor switches with measured gain, drivers, track record, scenarios, methods page.** These move into a "Data and accuracy" tab.
+- **Area and hospital estimates, staffing math (sourced rates), outreach triggers (virus surge, bad air with past examples).**
+- **The start screen and the role headline**, which become the login and the overview.
+
+### Decisions to confirm (open)
+1. **Keep the real forecast and backtest underneath** (recommended), using synthetic data only for what a hospital would supply from its own systems: patients and the nurse roster. Every synthetic item is labeled "simulated", as the brief requires.
+2. **Hospitals:** the meeting named Provo, Las Vegas and Boise, but the CMS list has no Intermountain acute hospital in Las Vegas, and "Intermountain Hospital" in Boise is a different organization. Recommended five real Intermountain hospitals in different climates:
+   - Intermountain Medical Center, Murray, UT: Wasatch inversion and flu
+   - Utah Valley Hospital, Provo, UT
+   - St. George Regional Hospital, UT: desert heat
+   - Lutheran Hospital, Wheat Ridge, CO: Denver
+   - St. Vincent Regional Hospital, Billings, MT: cold and snow
+3. **The map:** keep it as a secondary "Region map" tab (recommended) rather than delete it.
+
+### Build steps (target: done by about 2am, polish Friday 8–10am)
+1. **Synthetic data** (`pipeline/synthetic.py`, seeded so it's repeatable), written to `app/public/data/network.json`.
+   - **Patients:** 150 per hospital.
+     - age and sex
+     - zip codes from the hospital's area
+     - conditions (asthma, COPD, diabetes, heart disease) drawn from the area's real PLACES rates, adjusted for age
+     - last visit date and preferred contact
+     - made-up names
+   - **Nurse roster:** ER, ICU and medical-surgical units, sized by the hospital's real bed count; a 14-day schedule of 12-hour day and night shifts.
+   - **Float and travel pool:** 10–15 nurses with hourly rates.
+2. **Staffing need:** daily nurses needed per unit = base staffing + the hospital's forecast extra beds ÷ patients per RN. ER need comes from the respiratory ER visit estimate. Gap = need − scheduled, shown as "3 additional ER nurses needed, Tue night".
+3. **Demo login:** choose "Intermountain network admin" or one hospital's admin. No password; labeled demo.
+4. **Network overview** (network admin): one card per hospital with status, extra beds, open shift gaps and outreach due. Click a card to open that hospital.
+5. **Hospital dashboard tabs:**
+   - **Overview:** headline, 3–4 numbers, the forecast chart with range, what's driving it.
+   - **Staffing:** a week grid (units × days), with gaps in red and filled shifts in green. The nurse pool sits in a sidebar; drag a nurse into a gap to fill it, and the cost updates (book now vs late).
+   - **Patients and outreach:** high-risk patients flagged by trigger (virus surge: 65+ or under 5 with chronic conditions; bad air: asthma or COPD), with filters and a short, non-invasive message preview. "Send SMS/email" is simulated: it logs and shows "sent", with no real messages and no keys.
+   - **Data and accuracy:** the factor switches, accuracy, track record, scenarios and methods.
+   - **Region map:** the existing scoped map.
+6. **Update** the memo, README, PRD PDF and Loom script for the dashboard story; re-run the PDFs.
+7. **Phase 6 as planned:** freeze, merge to `main`, repo public, Pages, submit by 11:30.
+
+### Risks
+- **Time** (due noon Friday). Order of cuts if late: drag-and-drop becomes click-to-assign; network overview becomes a hospital dropdown; message previews become a list.
+- **Synthetic data looking real:** a banner on every simulated table, plus a methods note on how it's generated.
+
 ## Phase 6 – Ship (Friday morning)
 - [ ] **9:00** Freeze the numbers: final pipeline run, commit the exported JSON.
 - [ ] **9:00–10:00**
