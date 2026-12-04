@@ -24,13 +24,42 @@ function load<T>(key: string, fallback: T): T {
   try { return JSON.parse(localStorage.getItem(key) ?? '') as T } catch { return fallback }
 }
 
-// The address keeps the view, so links are shareable: ?view=network, ?hospital=460010&tab=staffing, ?view=explore
+// Hash routes work on GitHub Pages without server-side route fallback.
 function fromUrl(): { s: Session; tab: string } {
+  if (window.location.hash.startsWith('#/')) {
+    const [route, hashQuery = ''] = window.location.hash.slice(2).split('?')
+    const parts = route.split('/').filter(Boolean)
+    const q = new URLSearchParams(hashQuery)
+    if (parts[0] === 'hospitals' && parts[1]) {
+      const requestedTab = parts[2] ?? ''
+      const tab = TABS.some((t) => t.id === requestedTab) ? requestedTab : 'overview'
+      return { s: { kind: 'hospital', id: decodeURIComponent(parts[1]), viaNetwork: q.get('admin') === 'network' }, tab }
+    }
+    if (parts[0] === 'network') return { s: { kind: 'network' }, tab: 'overview' }
+    if (parts[0] === 'explore') return { s: { kind: 'explore' }, tab: 'overview' }
+    return { s: { kind: 'login' }, tab: 'overview' }
+  }
+
+  // Read older query-string links and migrate them to hash routes on load.
   const q = new URLSearchParams(window.location.search)
-  if (q.get('hospital')) return { s: { kind: 'hospital', id: q.get('hospital')!, viaNetwork: q.get('admin') === 'network' }, tab: q.get('tab') ?? 'overview' }
+  if (q.get('hospital')) {
+    const requestedTab = q.get('tab') ?? ''
+    const tab = TABS.some((t) => t.id === requestedTab) ? requestedTab : 'overview'
+    return { s: { kind: 'hospital', id: q.get('hospital')!, viaNetwork: q.get('admin') === 'network' }, tab }
+  }
   if (q.get('view') === 'network') return { s: { kind: 'network' }, tab: 'overview' }
   if (q.get('view') === 'explore' || q.get('h')) return { s: { kind: 'explore' }, tab: 'overview' }
   return { s: { kind: 'login' }, tab: 'overview' }
+}
+
+function routeFor(session: Session, tab: string): string {
+  if (session.kind === 'network') return '#/network'
+  if (session.kind === 'explore') return '#/explore'
+  if (session.kind === 'hospital') {
+    const admin = session.viaNetwork ? '?admin=network' : ''
+    return `#/hospitals/${encodeURIComponent(session.id)}/${tab}${admin}`
+  }
+  return '#/login'
 }
 
 export default function Root() {
@@ -49,12 +78,36 @@ export default function Root() {
   useEffect(() => localStorage.setItem('sw-sent', JSON.stringify(sent)), [sent])
 
   useEffect(() => {
-    if (session.kind === 'explore') return // the explorer manages its own address
-    const q = new URLSearchParams()
-    if (session.kind === 'network') q.set('view', 'network')
-    if (session.kind === 'hospital') { q.set('hospital', session.id); q.set('tab', tab); if (session.viaNetwork) q.set('admin', 'network') }
-    window.history.replaceState(null, '', q.toString() ? `?${q}` : window.location.pathname)
-  }, [session, tab])
+    const syncFromAddress = () => {
+      const next = fromUrl()
+      setSession(next.s)
+      setTab(next.tab)
+    }
+    window.addEventListener('popstate', syncFromAddress)
+    window.addEventListener('hashchange', syncFromAddress)
+    return () => {
+      window.removeEventListener('popstate', syncFromAddress)
+      window.removeEventListener('hashchange', syncFromAddress)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (window.location.hash.startsWith('#/')) return
+    const search = init.s.kind === 'explore' ? window.location.search : ''
+    window.history.replaceState(null, '', `${window.location.pathname}${search}${routeFor(init.s, init.tab)}`)
+    // Initialize legacy query-string links once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const navigate = (next: Session, nextTab = 'overview') => {
+    const hash = routeFor(next, nextTab)
+    const search = next.kind === 'explore' ? window.location.search : ''
+    if (window.location.hash !== hash || window.location.search !== search) {
+      window.history.pushState(null, '', `${window.location.pathname}${search}${hash}`)
+    }
+    setSession(next)
+    setTab(nextTab)
+  }
 
   const reset = () => {
     if (!confirm('Clear booked shifts and sent messages in this demo?')) return
@@ -64,15 +117,15 @@ export default function Root() {
   if (session.kind === 'explore') {
     return (
       <div className="root-explore">
-        <button className="back-float" onClick={() => setSession({ kind: 'login' })}>← Intermountain demo</button>
+        <button className="back-float" onClick={() => navigate({ kind: 'network' })}>← Intermountain demo</button>
         <App />
       </div>
     )
   }
   if (session.kind === 'login' || !net.data) {
-    return <Login net={net.data} onNetwork={() => setSession({ kind: 'network' })}
-      onHospital={(id) => { setSession({ kind: 'hospital', id, viaNetwork: false }); setTab('overview') }}
-      onExplore={() => setSession({ kind: 'explore' })} />
+    return <Login net={net.data} onNetwork={() => navigate({ kind: 'network' })}
+      onHospital={(id) => navigate({ kind: 'hospital', id, viaNetwork: false })}
+      onExplore={() => navigate({ kind: 'explore' })} />
   }
   const days = net.data.days
   const hs = net.data.hospitals
@@ -88,7 +141,10 @@ export default function Root() {
   // Updates go through a function so delayed replies (simulated texts) never overwrite newer bookings.
   const updateFor = (id: string) => (fn: (a: Record<string, string[]>) => Record<string, string[]>) =>
     setAssignedAll((all) => ({ ...all, [id]: fn(all[id] ?? {}) }))
-  const openHospital = (id: string, t = 'overview') => { setSession({ kind: 'hospital', id, viaNetwork: isNetAdmin }); setTab(t) }
+  const openHospital = (id: string, t = 'overview') => navigate({ kind: 'hospital', id, viaNetwork: isNetAdmin }, t)
+  const goTab = (nextTab: string) => {
+    if (session.kind === 'hospital') navigate(session, nextTab)
+  }
 
   // B+C soft console: sidebar on the left (sections, then the network's hospitals), page on the right.
   const shell = (body: ReactNode, flush = false) => (
@@ -97,14 +153,14 @@ export default function Root() {
         <div className="bc-brand"><Logo size={18} />Upstream</div>
         <div className="bc-who">{isNetAdmin ? `Network admin · ${net.data!.network}` : `Hospital admin · ${current?.city}, ${current?.state}`}</div>
         {isNetAdmin && (
-          <button className={`bc-item ${session.kind === 'network' ? 'on' : ''}`} onClick={() => setSession({ kind: 'network' })}>Network</button>
+          <button className={`bc-item ${session.kind === 'network' ? 'on' : ''}`} onClick={() => navigate({ kind: 'network' })}>Network</button>
         )}
         {current && <>
           {isNetAdmin && <div className="bc-label">{shortName(current.name)}</div>}
           {TABS.map((t) => {
             const n = t.id === 'staffing' ? openOf(current.id) : t.id === 'patients' ? reachOf(current.id) : null
             return (
-              <button key={t.id} className={`bc-item ${tab === t.id ? 'on' : ''}`} onClick={() => setTab(t.id)}>
+              <button key={t.id} className={`bc-item ${tab === t.id ? 'on' : ''}`} onClick={() => goTab(t.id)}>
                 {t.label}{n !== null && <span className="mono" style={{ color: t.id === 'staffing' && n > 0 ? 'var(--bad)' : 'var(--ink3)' }}>{n}</span>}
               </button>
             )
@@ -124,7 +180,7 @@ export default function Root() {
         </>}
         <div className="bc-foot">
           <button className="bc-item sm" onClick={reset}>Reset demo</button>
-          <button className="bc-item sm" onClick={() => setSession({ kind: 'login' })}>Log out</button>
+          <button className="bc-item sm" onClick={() => navigate({ kind: 'login' })}>Log out</button>
         </div>
       </nav>
       <main className={`bc-main ${flush ? 'flush' : ''}`}>{body}</main>
@@ -136,15 +192,15 @@ export default function Root() {
   }
 
   const h = current
-  if (!h) return <div className="page">Hospital not in the demo network. <button onClick={() => setSession({ kind: 'login' })}>Back</button></div>
+  if (!h) return <div className="page">Hospital not in the demo network. <button onClick={() => navigate({ kind: 'login' })}>Back</button></div>
   const head = (title: string) => (
     <header className="bc-head"><div><div className="pre">{h.name} · {h.city}, {h.state}</div><h1>{title}</h1></div></header>
   )
   return shell(<>
     {tab === 'overview' && <Overview h={h} days={days} assigned={assigned[h.id] ?? {}} drivers={drivers.data} scores={scores.data}
-      forecast={forecast.data} reach={reachOf(h.id)} go={setTab} />}
+      forecast={forecast.data} reach={reachOf(h.id)} go={goTab} />}
     {tab === 'staffing' && <StaffingBoard h={h} net={net.data} days={days} all={assigned} rates={rates} update={updateFor(h.id)} />}
     {tab === 'patients' && <>{head('Patients and outreach')}<div className="bc-panel bc-pad"><OutreachBoard h={h} sent={sent[h.id] ?? {}} setSent={(x) => setSentAll({ ...sent, [h.id]: x })} /></div></>}
-    {tab === 'explore' && <ForecastPage h={h} forecast={forecast.data} drivers={drivers.data} scores={scores.data} defaults={staffing.data} go={setTab} />}
+    {tab === 'explore' && <ForecastPage h={h} forecast={forecast.data} drivers={drivers.data} scores={scores.data} defaults={staffing.data} go={goTab} />}
   </>)
 }

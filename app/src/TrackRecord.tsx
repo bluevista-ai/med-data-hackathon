@@ -1,7 +1,7 @@
 import type { ReplaySeries } from './types'
 
 // Forecast made h weeks ahead vs what happened, over the held-out seasons.
-export default function TrackRecord({ r, unit, horizon, marker }: { r: ReplaySeries; unit: string; horizon: number; marker?: string | null }) {
+export default function TrackRecord({ r, unit, marker }: { r: ReplaySeries; unit: string; marker?: string | null }) {
   const W = 340, H = 150, P = 26
   const n = r.weeks.length
   if (n < 2) return null

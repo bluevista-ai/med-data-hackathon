@@ -90,7 +90,7 @@ export default function App({ embedHospitalId }: { embedHospitalId?: string } = 
     const q = new URLSearchParams()
     if (selected) q.set('h', selected.id)
     q.set('role', role)
-    window.history.replaceState(null, '', `?${q.toString()}`)
+    window.history.replaceState(null, '', `${window.location.pathname}?${q.toString()}${window.location.hash}`)
   }, [selected, role, hospitals.data, initialId])
 
   const fly = (key: keyof typeof VIEWS) =>
@@ -438,7 +438,7 @@ export default function App({ embedHospitalId }: { embedHospitalId?: string } = 
             )}
             <Drivers d={drivers.data} state={stateCode} target={target} horizon={horizon} groups={groups} on={(id) => isOn(id)} />
             {sf.replay?.[target]?.[String(horizon)] && (
-              <TrackRecord r={sf.replay[target][String(horizon)]} unit={unit} horizon={horizon} marker={replayWeek} />
+              <TrackRecord r={sf.replay[target][String(horizon)]} unit={unit} marker={replayWeek} />
             )}
             <div className="note">{forecast.data?.model_note}</div>
           </>

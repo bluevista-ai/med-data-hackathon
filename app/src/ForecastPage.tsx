@@ -250,7 +250,7 @@ export default function ForecastPage({ h, forecast, drivers, scores, defaults, g
 
       <div className="bc-grid5">
         <section className="bc-panel bc-pad s3">
-          {replay ? <TrackRecord r={replay} unit="per 100k" horizon={hz} /> : <div className="bc-note">No track record for {h.state}.</div>}
+          {replay ? <TrackRecord r={replay} unit="per 100k" /> : <div className="bc-note">No track record for {h.state}.</div>}
         </section>
         <section className="bc-panel s2">
           <div className="bc-ph"><h2>What it means for staffing</h2><span className="bc-sp" /><button className="bc-btn sm" onClick={() => go('staffing')}>Staffing board</button></div>

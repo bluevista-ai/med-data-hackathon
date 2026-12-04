@@ -53,7 +53,6 @@ export default function NetworkView({ net, all, rates, setAll, onOpen }: {
   const s = rows.find((r) => r.h.id === sel)!
   const sg = gaps(s.h, all[s.h.id] ?? {}, week)
   const perDay = week.map((d) => sg.filter((x) => x.day === d).reduce((t, x) => t + x.short, 0))
-  const worst = [...sg].sort((a, b) => b.short - a.short)[0]
   const dow = (i: number) => new Date(net.days[i] + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' })
   const wkOf = new Date(net.days[0] + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 

@@ -117,7 +117,7 @@ export default function Overview({ h, days, assigned, forecast, drivers, scores,
 
       {replay && (
         <section className="bc-panel bc-pad bc-grid5" style={{ alignItems: 'center' }}>
-          <div className="s3"><TrackRecord r={replay} unit="per 100k" horizon={hz} /></div>
+          <div className="s3"><TrackRecord r={replay} unit="per 100k" /></div>
           <div className="s2 bc-note">
             <b style={{ color: 'var(--ink)' }}>How sure are we?</b><br />
             This is what the model forecast {hz} week{hz > 1 ? 's' : ''} ahead for {h.state}, against what happened, on two flu seasons it never trained on.{' '}
