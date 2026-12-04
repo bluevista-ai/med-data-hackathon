@@ -38,7 +38,7 @@ Downloads are cached in `data/raw/` for a day (CMS files for a week); delete a f
 - `shapes.py`: county shapes for the map, with area id and risk multiplier
 - `layers.py`: NOAA smoke plumes (latest and demo days) and AirNow air quality points for the map
 - `scenarios.py`: what-if scenarios (high end of range, snowstorm, vaccinate 10% more seniors)
-- `synthetic.py`: simulated Intermountain network: 5 real hospitals, 150 synthetic patients each (conditions from real area rates), nurse rosters and a float/travel pool; staffing need from the real forecast
+- `synthetic.py`: simulated Intermountain network: 8 real hospitals, 150 synthetic patients each (conditions from real area rates), nurse rosters and a float/travel pool; staffing need from the real forecast
 - `model.py`: LightGBM model, fair monthly-retrain backtest, 128 toggle versions, live forecast with range, drivers
 - `evaluate.py`: the two baselines and the fair-backtest scoring every model uses
 - `export.py`: writes the app's data files (shapes in `docs/DATA_CONTRACT.md`)
