@@ -5,12 +5,14 @@
 **Live site:** https://bluevista-ai.github.io/med-data-hackathon/ · **Repo:** https://github.com/bluevista-ai/med-data-hackathon · **Loom:** _link to add_
 
 ## What we made
-Surge Watch is a free early-warning tool for any of the 5,435 US hospitals in CMS's list. A hospital claims itself on a 3D map and sees four things:
+Surge Watch is an early-warning dashboard for a hospital network. The demo simulates **Intermountain Health** with five real hospitals (Murray, Provo and St. George, UT; Wheat Ridge, CO; Billings, MT). A network admin sees which hospitals are heading into a surge; each hospital admin sees:
 
-- **The forecast:** respiratory admissions and bed occupancy 1–3 weeks ahead, with a likely range.
-- **What it costs:** the extra nurse shifts it needs, and the cost of booking them now versus covering them late with overtime and agency staff.
-- **Who to reach:** which nearby counties and zip codes to focus outreach on to prevent avoidable admissions among adults 65+ and young children.
+- **The forecast:** respiratory admissions and bed occupancy 1–3 weeks ahead, with a likely range, from a real model.
+- **Staffing:** a nurse schedule where shifts short of the forecast's need show red. Float and travel nurses can be dragged in, with the cost of booking now vs covering late.
+- **Outreach:** high-risk patients to reach before a flu/RSV surge or a bad-air day, with a friendly text or email preview and a simulated send.
 - **Why:** what's driving the forecast, and how each data source affects its accuracy.
+
+**Real vs simulated:** everything public is real: forecasts, hospitals, beds, ER volume, areas and their health rates. Patients and nurse rosters are simulated (labeled in the app), standing in for the hospital's own EHR and staffing system. The same engine also covers all 5,435 US hospitals in an "explore" mode.
 
 It answers Track 1, problem 2 ("Anticipate changes in demand for care"), with problem 1 ("communities whose needs may be overlooked") as its outreach layer.
 
@@ -88,7 +90,7 @@ Full tables: `reports/model_scores.md`.
 
 - **Area and hospital numbers are estimates** scaled from state forecasts. No public area-level admissions data exists to check them. About 29% of areas, including all of California, have no CDC area-level ER data and use the state forecast.
 - **A forecast, not causal proof:** we don't claim that outreach prevents admissions.
-- **No patient data:** the outreach list names places and groups, never people. Hospitals reach their own patients through their own records, or run no-name outreach (clinics, mailers, community partners).
+- **Simulated patients and staff:** the 150 patients and nurse rosters per hospital are synthetic: made-up names, 555 numbers, example.com emails, conditions drawn from each area's real CDC rates. No real patient data is used, and messages are never sent. Out of the box, the public-data tool targets places and groups. A hospital would connect its own EHR and staffing system for the patient and roster views.
 - **Weather:** the model uses past weather only, because archived weather *forecasts* don't cover enough time for a fair 1–3 week test. Forecast weather drives alerts and the snowstorm scenario, which has a small effect.
 - **Smoke and bad-air trigger:** uses AirNow's next-day forecast. It is not yet validated against outcomes; the demo shows two past days (Utah inversion 2023-02-03, California smoke 2023-09-20) using observed AQI.
 - **Data gaps in the live forecast:** EPA air history ends June 2026, and the weather archive lags about 5 days.

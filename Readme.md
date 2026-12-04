@@ -8,14 +8,21 @@ BlueVista's entry to the Daentra Healthcare Hackathon (December 2–5, 2026).
 - **Memo:** [docs/MEMO.md](docs/MEMO.md) · **Methods:** in the app (top bar) · **Scores:** [reports/model_scores.md](reports/model_scores.md)
 
 ## What it does
-1. **Claim your hospital:** search any of 5,435 US hospitals; the map flies there and outlines its area. Links are shareable (`?h=<CMS ID>&role=...`).
-2. **Forecast:** respiratory admissions and bed and ICU occupancy, 1–3 weeks ahead, with a likely range.
-3. **Factor switches:** turn data groups on and off. Each combination is a separately trained model (128 versions) with its measured accuracy on held-out seasons.
-4. **What's driving it, and track record:** each group's push on the forecast, and past forecasts against what actually happened. The Week slider replays past seasons on the map.
-5. **Staffing:** extra beds become nurse shifts, then the cost of booking now vs covering late. Assumptions are editable and sourced.
-6. **Outreach:** counties and zip codes to focus on, with reasons and a CSV download. It covers places and groups, never people. Two triggers: a weekly virus surge and daily bad air or smoke.
-7. **Scenarios:** plan for the high end, a snowstorm next week, or vaccinating 10% more seniors.
-8. **Map layers:** community risk, radar, weather warnings, smoke plumes, air quality.
+The demo runs as a simulated **Intermountain Health** network: five real hospitals (Murray, Provo and St. George in Utah; Wheat Ridge, CO; Billings, MT).
+1. **Demo login:** network admin, or one hospital's admin. No password.
+2. **Network overview:** every hospital's surge outlook, extra patients in beds, open nurse shifts and patients to reach, worst first.
+3. **Hospital overview:** one plain answer ("expect about 18 more patients in beds next week; 40 nurse shifts still open"), key numbers, a to-do list, what's driving it, and the track record.
+4. **Staffing:** a week schedule by unit and shift. Red shifts are short of what the forecast needs. Drag (or click) float and travel nurses in, or auto-fill; see booked vs last-minute cost.
+5. **Patients and outreach:** high-risk patients for the flu/RSV surge, a bad-air day (simulate one) or overdue follow-ups. Preview a friendly text or email and "send" it. Sending is simulated.
+6. **Forecast and data:** the full explorer for that hospital:
+    - map of its area
+    - data switches with measured accuracy (128 model versions)
+    - season replay
+    - scenarios
+    - map layers (risk, radar, warnings, smoke, air quality)
+    - methods
+
+**Real vs simulated:** forecasts, hospitals, beds, ER volume, areas and health rates are real public data. The patients and nurse rosters are simulated: made-up names, 555 phone numbers, example.com emails. They stand in for what a hospital's own EHR and staffing system would supply. Anyone can also explore all 5,435 US hospitals from the login screen.
 
 ## Results
 On two flu seasons the model never trained on (2024–25 and 2025–26), using only data published by each forecast date, it beat the better simple baseline ("carry forward" or "same week last year") on weekly respiratory admissions:

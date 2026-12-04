@@ -16,7 +16,9 @@ const ROLES: Record<Role, string> = {
   executive: 'Executive',
 }
 
-export default function App() {
+// The full forecast explorer. Embedded in a hospital's dashboard it opens on that
+// hospital, skips its own start screen and leaves the page address alone.
+export default function App({ embedHospitalId }: { embedHospitalId?: string } = {}) {
   const hospitals = useJson<{ hospitals: Hospital[] }>('hospitals.json')
   const forecast = useJson<ForecastFile>('forecast_state.json')
   const scores = useJson<ScoresFile>('scores.json')
@@ -50,7 +52,7 @@ export default function App() {
   const params = new URLSearchParams(window.location.search)
   const [selected, setSelected] = useState<Hospital | null>(null)
   // Captured once: the address is rewritten as soon as the hospital list loads.
-  const [initialId, setInitialId] = useState<string | null>(() => params.get('h'))
+  const [initialId, setInitialId] = useState<string | null>(() => embedHospitalId ?? params.get('h'))
   const [role, setRole] = useState<Role>((params.get('role') as Role) in ROLES ? (params.get('role') as Role) : 'staffing')
   const [target, setTarget] = useState<TargetId>('resp_adm_per100k')
   const [horizon, setHorizon] = useState(2)
@@ -58,7 +60,7 @@ export default function App() {
   const [toggles, setToggles] = useState<Record<string, boolean>>({})
   const [view, setView] = useState<ViewState>({ ...VIEWS.US, pitch: 45, bearing: 0 })
   // Explore mode skips the start screen (national map, no hospital).
-  const [explore, setExplore] = useState(false)
+  const [explore, setExplore] = useState(!!embedHospitalId)
   // What the map shows once a hospital is claimed: its area, its state, or the US.
   const [mapScope, setMapScope] = useState<'area' | 'state' | 'us'>('area')
   const [showFactors, setShowFactors] = useState(false)
@@ -84,7 +86,7 @@ export default function App() {
   // Write the address only after the hospital list has loaded; otherwise the
   // first render would wipe ?h= before it can be restored above.
   useEffect(() => {
-    if (!hospitals.data || initialId) return // wait until a linked hospital is restored
+    if (embedHospitalId || !hospitals.data || initialId) return // wait until a linked hospital is restored
     const q = new URLSearchParams()
     if (selected) q.set('h', selected.id)
     q.set('role', role)
@@ -191,14 +193,14 @@ export default function App() {
   const showWelcome = !selected && !explore && !initialId
 
   return (
-    <div className={`shell ${showFactors ? '' : 'collapsed'}`}>
+    <div className={`shell ${showFactors ? '' : 'collapsed'} ${embedHospitalId ? 'embedded' : ''}`}>
       {showWelcome && (
         <Welcome hospitals={hospitals.data?.hospitals ?? []} role={role} setRole={setRole}
           onPick={(h) => claim(h)} onExplore={() => setExplore(true)} />
       )}
       <header className="topbar">
-        <div className="brand">Surge Watch</div>
-        <div className="claimed">
+        {!embedHospitalId && <div className="brand">Surge Watch</div>}
+        {!embedHospitalId && <div className="claimed">
           {selected ? (
             <>
               <span className="claimed-name"><b>{selected.name}</b> <span className="muted">{selected.city}, {selected.state}</span></span>
@@ -207,7 +209,7 @@ export default function App() {
           ) : (
             <button onClick={() => setExplore(false)}>Choose your hospital</button>
           )}
-        </div>
+        </div>}
         <label>
           Role
           <select value={role} onChange={(e) => setRole(e.target.value as Role)}>
@@ -289,7 +291,11 @@ export default function App() {
           replay={replay}
           selectedHsa={selected?.hsa_id ?? null}
           showRisk={showRisk}
-          onMapLoad={() => setMapReady(true)}
+          onMapLoad={() => {
+            setMapReady(true)
+            // If the view moved before the basemap finished loading, nudge it so the basemap draws.
+            setView((v) => ({ ...v, zoom: v.zoom + 0.0001, transitionDuration: 0 }))
+          }}
           radarTiles={layersOn.radar ? radar : null}
           alerts={layersOn.alerts ? alerts : null}
           smokeUrl={layersOn.smoke ? `${import.meta.env.BASE_URL}data/smoke_${smokeDate ?? 'latest'}.geojson` : null}

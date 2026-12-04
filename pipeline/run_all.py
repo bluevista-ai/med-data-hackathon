@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import time
 
-from . import areas, evaluate, layers, scenarios, shapes, export, features, geocode, local, model, nursing_homes, targets, weather
+from . import areas, evaluate, layers, scenarios, shapes, synthetic, export, features, geocode, local, model, nursing_homes, targets, weather
 
 STEPS = [
     ("Hospital data targets", targets.main),
@@ -25,6 +25,7 @@ STEPS = [
     ("County shapes for the map", shapes.main),
     ("Smoke and air quality map layers", layers.main),
     ("What-if scenarios", scenarios.main),
+    ("Simulated Intermountain network (patients, nurse rosters)", synthetic.main),
 ]
 
 

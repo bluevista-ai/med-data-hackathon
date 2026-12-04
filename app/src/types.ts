@@ -180,3 +180,27 @@ export interface ScenariosFile {
   }
 }
 export type Scenario = 'none' | 'high_end' | 'snowstorm' | 'vaccinate_seniors'
+
+// Simulated Intermountain network (pipeline/synthetic.py).
+export interface Flag { type: 'virus' | 'air' | 'followup'; label: string; detail: string }
+export interface Patient {
+  id: string; name: string; age: number; age_band: string; sex: string; zip: string | null
+  conditions: string[]; last_visit_days: number; contact: 'SMS' | 'Email'; phone: string; email: string
+  flags: Flag[]; priority: number
+}
+export interface Nurse { id: string; name: string; unit: string; shift: 'day' | 'night'; shifts: number[] }
+export interface PoolNurse { id: string; name: string; kind: string; units: string[]; rate: number; available: number[] }
+export interface NetHospital {
+  id: string; name: string; full_name: string; city: string; state: string; why: string
+  hsa_id: string | null; area: string; beds: number; ed_volume_band: string | null
+  occ_pct_latest: number | null; occ_pct: (number | null)[] | null; extra_beds: (number | null)[]
+  resp_adm_week: (number | null)[] | null; resp_adm_week_latest: number | null
+  area_latest: number | null; area_forecast: (number | null)[] | null; surge: boolean
+  area_rates: Record<string, number>
+  base_per_shift: Record<string, number>; need_per_shift: Record<string, number[]>
+  nurses: Nurse[]; pool: PoolNurse[]; patients: Patient[]
+}
+export interface NetworkFile {
+  generated_at: string; network: string; label: string; note: string; days: string[]
+  ratio: Record<string, number>; hospitals: NetHospital[]
+}

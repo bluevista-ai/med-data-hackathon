@@ -446,6 +446,23 @@ Source: Circleback "ER surge dashboard planning" (2026-12-03, filed in bluevista
 6. **Update** the memo, README, PRD PDF and Loom script for the dashboard story; re-run the PDFs.
 7. **Phase 6 as planned:** freeze, merge to `main`, repo public, Pages, submit by 11:30.
 
+### Phase 5b status (2026-12-03, evening)
+**Built**, with the recommended choices. Tested in the browser.
+- **`pipeline/synthetic.py` → `network.json`:** five real Intermountain hospitals (Murray, Provo, St. George, Wheat Ridge CO, Billings MT) with real beds, ER volume, area forecast and area health rates.
+  - **Patients:** 150 synthetic patients each, with conditions drawn from the area's PLACES rates, adjusted for age.
+  - **Rosters:** ER, ICU and Med-Surg nurses on a 14-day day/night schedule with a realistic buffer, plus a 12-nurse float and travel pool.
+  - **Need per shift:** base staffing + forecast extra beds ÷ Title 22 ratios. The ER is scaled by the hospital's real respiratory share of ER visits, about 5%.
+- **App flow:**
+  - Demo login: network admin, one of 5 hospital admins, or "explore any of 5,435 US hospitals."
+  - Network overview: cards, worst first.
+  - Hospital dashboard with tabs:
+    - **Overview:** answer, numbers, to-do list, drivers, track record.
+    - **Staffing:** week grid, red gaps, drag-and-drop or click-to-book from the pool, auto-fill, booked vs last-minute cost.
+    - **Patients and outreach:** flu/RSV, bad-air (simulate) and follow-up triggers; patient table; message preview; simulated send.
+    - **Forecast and data:** the full explorer, embedded on that hospital.
+- **Demo changes are saved in the browser** (localStorage) and can be cleared with "Reset demo." Every simulated element is labeled.
+- **First open shifts this week (simulated roster vs real forecast):** Intermountain Medical Center 40, Utah Valley about 37 over 14 days, Billings 3. Billings is the quiet one.
+
 ### Risks
 - **Time** (due noon Friday). Order of cuts if late: drag-and-drop becomes click-to-assign; network overview becomes a hospital dropdown; message previews become a list.
 - **Synthetic data looking real:** a banner on every simulated table, plus a methods note on how it's generated.
