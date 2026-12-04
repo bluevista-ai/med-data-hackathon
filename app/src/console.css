@@ -164,3 +164,17 @@
 .bc-staff3 .l { color: var(--ink3); font-size: 12px; }
 .bc-staff3 .big { font-size: 24px; margin: 6px 0 6px; } .bc-staff3 .big span { font-size: 12px; color: var(--ink3); }
 .bc-staff3 .row { color: var(--ink2); font-size: 12px; margin-top: 2px; }
+
+/* Radar controls */
+.bc-radar-ctl { display: flex; align-items: flex-start; gap: 14px; margin: 18px 0 8px; }
+.bc-radar-ctl .bc-btn { min-width: 92px; }
+.bc-radar-ctl .track { position: relative; flex: 1; padding-bottom: 22px; }
+.bc-radar-ctl input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
+.bc-radar-ctl .ticks { position: absolute; left: 0; right: 0; top: 22px; height: 14px; font-size: 11px; color: var(--ink3); }
+.bc-radar-ctl .ticks span { position: absolute; left: 0; white-space: nowrap; }
+.bc-radar-ctl .ticks .now { transform: translateX(-50%); color: var(--ink); font-weight: 500; }
+.bc-radar-ctl .ticks .end { transform: translateX(-100%); }
+.bc-radar-ctl .fzone { position: absolute; right: 0; top: -14px; font-size: 11px; color: #1d6fd6; border-top: 2px dashed #a9d3f5; padding-top: 1px; text-align: right; }
+.bc-ramp { display: inline-flex; border-radius: 4px; overflow: hidden; }
+.bc-ramp i { width: 22px; height: 10px; margin: 0 !important; border-radius: 0 !important; }
+.bc-wkrow.on { background: #f6f9fd; }

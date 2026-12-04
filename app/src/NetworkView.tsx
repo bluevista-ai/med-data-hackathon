@@ -3,14 +3,18 @@ import type { NetworkFile } from './types'
 import { areaChange, gaps, lateRateOf, openIn, planMoves, shortName, usd, type AllAssigned, type Move, type Rates } from './netmath'
 import { heatClass } from './Overview'
 
-// Real locations; two Utah hospitals sit ~30 miles apart, so their circles are nudged apart (px) with a leader line.
-export const GEO: Record<string, { lat: number; lon: number; dx?: number; dy?: number }> = {
-  '460010': { lat: 40.66, lon: -111.89, dx: -44, dy: -46 },
-  '460001': { lat: 40.23, lon: -111.66, dx: 48, dy: 30 },
-  '460021': { lat: 37.10, lon: -113.58 },
-  '060009': { lat: 39.77, lon: -105.08 },
-  '270049': { lat: 45.78, lon: -108.50 },
+// Real locations come with each hospital. The Wasatch Front hospitals sit within ~100 miles of each other,
+// so their circles are fanned out (px) with a leader line back to the true spot.
+const NUDGE: Record<string, { dx: number; dy: number }> = {
+  '460015': { dx: 58, dy: -46 },  // Logan
+  '460004': { dx: -62, dy: -36 }, // Ogden
+  '460010': { dx: -58, dy: 28 },  // Murray
+  '460001': { dx: 66, dy: -4 },   // Provo
+  '060023': { dx: 24, dy: 58 },   // Grand Junction
 }
+export const GEO: Record<string, { lat: number; lon: number }> = {}
+const where = (h: { id: string; lat?: number | null; lon?: number | null }) =>
+  ({ lat: h.lat ?? GEO[h.id]?.lat ?? 40, lon: h.lon ?? GEO[h.id]?.lon ?? -110, ...(NUDGE[h.id] ?? { dx: 0, dy: 0 }) })
 const W = 600, H = 430, LON0 = -116.5, LON1 = -101.5, LAT0 = 36.2, LAT1 = 47.2
 const px = (lon: number) => ((lon - LON0) / (LON1 - LON0)) * W
 const py = (lat: number) => ((LAT1 - lat) / (LAT1 - LAT0)) * H
@@ -35,8 +39,9 @@ export default function NetworkView({ net, all, rates, setAll, onOpen }: {
   const rows = hs.map((h) => ({ h, open: openIn(h, all[h.id] ?? {}, week), extra: h.extra_beds[0] ?? 0, pct: areaChange(h, 2) }))
   const [sel, setSel] = useState(() => [...rows].sort((a, b) => b.open - a.open)[0].h.id)
   const [msg, setMsg] = useState<string | null>(null)
+  const [showAll, setShowAll] = useState(false)
   const late = lateRateOf(rates)
-  const moves = useMemo(() => planMoves(hs, all, net.days, week, late), [hs, all, net.days, late]) // eslint-disable-line react-hooks/exhaustive-deps
+  const moves = useMemo(() => planMoves(hs, all, net.days, week, late).sort((a, b) => b.save - a.save), [hs, all, net.days, late]) // eslint-disable-line react-hooks/exhaustive-deps
   const totalOpen = rows.reduce((s, r) => s + r.open, 0)
   const totalExtra = rows.reduce((s, r) => s + Math.max(0, r.extra), 0)
   const coverable = moves.reduce((s, m) => s + m.adds.length, 0)
@@ -83,19 +88,19 @@ export default function NetworkView({ net, all, rates, setAll, onOpen }: {
                 </g>
               ))}
               {rows.map(({ h }) => {
-                const g = GEO[h.id]
-                if (!g?.dx) return null
-                return <line key={h.id} x1={px(g.lon)} y1={py(g.lat)} x2={px(g.lon) + g.dx} y2={py(g.lat) + (g.dy ?? 0)} stroke="#c3c7ce" />
+                const g = where(h)
+                if (!g.dx && !g.dy) return null
+                return <line key={h.id} x1={px(g.lon)} y1={py(g.lat)} x2={px(g.lon) + g.dx} y2={py(g.lat) + g.dy} stroke="#c3c7ce" />
               })}
-              {rows.map(({ h }) => GEO[h.id] && <circle key={h.id} cx={px(GEO[h.id].lon)} cy={py(GEO[h.id].lat)} r="2.5" fill="#9aa1ab" />)}
+              {rows.map(({ h }) => { const g = where(h); return <circle key={h.id} cx={px(g.lon)} cy={py(g.lat)} r="2.5" fill="#9aa1ab" /> })}
             </svg>
             {rows.map(({ h, open }) => {
-              const g = GEO[h.id] ?? { lat: 40, lon: -110 }
+              const g = where(h)
               const hot = open >= 15, on = h.id === sel
-              const size = Math.min(70, Math.round(24 + open * 1.1))
+              const size = Math.min(64, Math.round(24 + open * 1.0))
               return (
                 <button key={h.id} className={`bc-pin ${on ? 'on' : ''}`} onClick={() => setSel(h.id)}
-                  style={{ left: `${((px(g.lon) + (g.dx ?? 0)) / W) * 100}%`, top: `${((py(g.lat) + (g.dy ?? 0)) / H) * 100}%` }}>
+                  style={{ left: `${((px(g.lon) + g.dx) / W) * 100}%`, top: `${((py(g.lat) + g.dy) / H) * 100}%` }}>
                   <span className="c mono" style={{
                     width: size, height: size, background: hot ? '#fde3cc' : '#eef2f6', color: hot ? '#7c2d12' : 'var(--ink2)',
                     borderColor: on ? 'var(--accent)' : hot ? '#f08a4b' : '#c3c7ce', boxShadow: on ? '0 0 0 4px rgba(59,155,245,.2)' : 'none',
@@ -144,7 +149,7 @@ export default function NetworkView({ net, all, rates, setAll, onOpen }: {
           <span className="bc-sp" />
           {moves.length > 0 && <button className="bc-btn pri" onClick={() => apply(moves)}>Apply all {moves.length}</button>}
         </div>
-        {moves.map((m, i) => (
+        {(showAll ? moves : moves.slice(0, 6)).map((m, i) => (
           <div key={m.id} className="bc-row" style={{ gridTemplateColumns: '28px 1fr 110px 90px', padding: '12px 16px' }}>
             <span className="mono mut">{i + 1}</span>
             <div><div style={{ fontWeight: 500 }}>{m.title}</div><div className="mut" style={{ fontSize: 12, marginTop: 2 }}>{m.why}</div></div>
@@ -152,6 +157,11 @@ export default function NetworkView({ net, all, rates, setAll, onOpen }: {
             <button className="bc-btn sm" onClick={() => apply([m])}>{m.kind === 'own' ? 'Fill' : 'Assign'}</button>
           </div>
         ))}
+        {moves.length > 6 && (
+          <div className="bc-row" style={{ display: 'block' }}>
+            <a href="#" onClick={(e) => { e.preventDefault(); setShowAll(!showAll) }}>{showAll ? 'Show the top 6' : `Show all ${moves.length} moves`}</a>
+          </div>
+        )}
         <div className="bc-row bc-note" style={{ display: 'block' }}>Each hospital fills from its own float pool first, cheapest nurse first; then hospitals in the same state lend float nurses they can't use. Savings compare to covering the same shifts last minute (half overtime, half agency). Rosters are simulated.</div>
       </section>
     </>

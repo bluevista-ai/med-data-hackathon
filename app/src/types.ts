@@ -192,6 +192,7 @@ export interface Nurse { id: string; name: string; unit: string; shift: 'day' | 
 export interface PoolNurse { id: string; name: string; kind: string; units: string[]; rate: number; available: number[] }
 export interface NetHospital {
   id: string; name: string; full_name: string; city: string; state: string; why: string
+  lat?: number | null; lon?: number | null
   hsa_id: string | null; area: string; beds: number; ed_volume_band: string | null
   occ_pct_latest: number | null; occ_pct: (number | null)[] | null; extra_beds: (number | null)[]
   resp_adm_week: (number | null)[] | null; resp_adm_week_latest: number | null

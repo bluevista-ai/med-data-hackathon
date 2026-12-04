@@ -39,7 +39,12 @@ HOSPITALS = {  # CMS ID -> short label and why it's in the demo
     "460021": ("St. George Regional Hospital", "St. George, UT: southern Utah desert"),
     "060009": ("Lutheran Hospital", "Wheat Ridge, CO: Denver metro"),
     "270049": ("St. Vincent Regional Hospital", "Billings, MT: northern plains, cold and snow"),
+    # Added later; kept after the first five so the shared random stream leaves those five unchanged.
+    "460004": ("McKay-Dee Hospital", "Ogden, UT: northern Wasatch Front"),
+    "460015": ("Logan Regional Hospital", "Logan, UT: Cache Valley, deep winter inversions"),
+    "060023": ("St. Mary's Regional Hospital", "Grand Junction, CO: Western Slope"),
 }
+STATE_ORDER = {"UT": 0, "CO": 1, "MT": 2}  # sidebar order: by state, then north to south
 N_PATIENTS = 150
 START = date(2026, 12, 6)   # Sunday; first day of the 14-day schedule
 DAYS = 14
@@ -237,6 +242,7 @@ def main() -> None:
         patients.sort(key=lambda p: -p["priority"])
         out["hospitals"].append({
             "id": hid, "name": short, "full_name": h["name"], "city": h["city"], "state": h["state"], "why": why,
+            "lat": h.get("lat"), "lon": h.get("lon"),
             "hsa_id": h["hsa_id"], "area": hsa_name, "beds": beds, "ed_volume_band": n.get("ed_volume_band"),
             "occ_pct_latest": n.get("occ_pct_latest"), "occ_pct": n.get("occ_pct"), "extra_beds": extra,
             "resp_adm_week": n.get("resp_adm_week"), "resp_adm_week_latest": n.get("resp_adm_week_latest"),
@@ -248,6 +254,7 @@ def main() -> None:
                    for u in base for d in range(DAYS) for s in ("day", "night"))
         print(f"synthetic {short}: {len(patients)} patients ({sum(bool(p['flags']) for p in patients)} flagged), "
               f"{len(nurses)} nurses, base/shift {base}, open shift slots over 14 days: {gaps}, surge={surge}")
+    out["hospitals"].sort(key=lambda x: (STATE_ORDER.get(x["state"], 9), -(x["lat"] or 0)))
     path = config.APP_DATA / "network.json"
     path.write_text(json.dumps(out, separators=(",", ":")))
     print(f"synthetic: -> {path.name} ({path.stat().st_size / 1024:,.0f} KB)")

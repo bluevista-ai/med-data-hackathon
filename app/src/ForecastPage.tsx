@@ -1,61 +1,94 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AreaFile, DriversFile, ForecastFile, NetHospital, ScoresFile, StaffingDefaults } from './types'
 import { useJson } from './data'
 import TrackRecord from './TrackRecord'
 import { staffingMath } from './RoleViews'
 import { usd } from './netmath'
-import { GEO } from './NetworkView'
 
 type Geo = { type: 'Polygon' | 'MultiPolygon'; coordinates: number[][][] | number[][][][] }
 type County = { properties: { fips: string; name: string; state: string; hsa: string | null }; geometry: Geo }
 type Counties = { features: County[] }
 
-const SHADES = ['#fdf1e6', '#fbd9b8', '#f6b07a', '#ec8a4a', '#d4622a']
-// Five even groups of this state's areas by forecast admissions per 100k, so local differences show.
-function shadeScale(areas: AreaFile | null, state: string, hz: number) {
-  const vals = Object.values(areas?.areas ?? {}).filter((a) => a.state === state).map((a) => a.forecast[hz - 1]).filter((v): v is number => v != null).sort((a, b) => a - b)
-  if (!vals.length) return { color: () => '#f4f5f7', legend: [] as { color: string; label: string }[] }
-  const q = (p: number) => vals[Math.min(vals.length - 1, Math.floor(p * vals.length))]
-  const cuts = [q(0.2), q(0.4), q(0.6), q(0.8)]
-  const color = (v: number | null) => (v === null ? '#f4f5f7' : SHADES[cuts.filter((c) => v >= c).length])
-  const edges = [vals[0], ...cuts, vals[vals.length - 1]]
-  const legend = SHADES.map((c, i) => ({ color: c, label: `${edges[i].toFixed(1)}–${edges[i + 1].toFixed(1)}` }))
-  return { color, legend }
-}
+// Radar scale: one fixed color ramp (admissions per 100k per week) for every week, like a weather radar.
+const RAMP: { max: number; color: string }[] = [
+  { max: 2, color: '#e3effc' }, { max: 4, color: '#a9d3f5' }, { max: 6, color: '#8fd8b0' }, { max: 8, color: '#f2e27a' },
+  { max: 11, color: '#f6b04f' }, { max: 15, color: '#ec6a3c' }, { max: Infinity, color: '#c2264b' },
+]
+const rampColor = (v: number | null) => (v === null ? '#eef0f3' : RAMP.find((r) => v < r.max)!.color)
 const pctStr = (v: number | null) => (v === null ? '–' : `${v >= 0 ? '+' : ''}${v.toFixed(0)}%`)
 const wk = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 
-// Flat map of the hospital's state: each county shaded by its area's forecast change; your area outlined.
-function StateMap({ counties, areas, state, hsa, hz, pin }: {
-  counties: Counties | null; areas: AreaFile | null; state: string; hsa: string | null; hz: number; pin?: { lat: number; lon: number }
+type Frame = { week: string; ahead: number; vals: Record<string, number | null> }
+
+// Weekly frames: recent weeks (each area = its state's actual, scaled to the area's latest level), then the forecast.
+function useFrames(areas: AreaFile | null, forecast: ForecastFile | null, home: string, back = 12): Frame[] {
+  return useMemo(() => {
+    if (!areas || !forecast) return []
+    const hs = forecast.states[home]
+    if (!hs) return []
+    const latestOf = (st: string) => {
+      const a = forecast.states[st]?.actual.resp_adm_per100k ?? []
+      for (let i = a.length - 1; i >= 0; i--) if (a[i] !== null) return { i, v: a[i] as number }
+      return null
+    }
+    const hl = latestOf(home)
+    if (!hl) return []
+    const weeks = hs.actual.weeks.slice(Math.max(0, hl.i - back + 1), hl.i + 1)
+    const byWeek: Record<string, Record<string, number | null>> = {}
+    const frames: Frame[] = weeks.map((w) => ({ week: w, ahead: 0, vals: {} }))
+    const ahead = [1, 2, 3].map((h) => ({ week: hs.forecast.find((p) => p.target === 'resp_adm_per100k' && p.horizon === h)?.week ?? '', ahead: h, vals: {} as Record<string, number | null> }))
+    for (const [id, a] of Object.entries(areas.areas)) {
+      const st = forecast.states[a.state]
+      const sl = latestOf(a.state)
+      const ratio = a.latest && sl?.v ? a.latest / sl.v : null
+      if (st && !byWeek[a.state]) byWeek[a.state] = Object.fromEntries(st.actual.weeks.map((w, i) => [w, st.actual.resp_adm_per100k[i]]))
+      frames.forEach((f) => { const sv = byWeek[a.state]?.[f.week]; f.vals[id] = ratio !== null && sv != null ? sv * ratio : null })
+      ahead.forEach((f) => { f.vals[id] = a.forecast[f.ahead - 1] ?? null })
+    }
+    return [...frames, ...ahead]
+  }, [areas, forecast, home, back])
+}
+
+// Radar-style map: the hospital's state and its neighbors, one week at a time, with a slider and play button.
+function RadarMap({ counties, frames, frame, home, hsa, pin }: {
+  counties: Counties | null; frames: Frame[]; frame: number; home: string; hsa: string | null; pin?: { lat: number; lon: number }
 }) {
+  const W = 1000, H = 430
   const shapes = useMemo(() => {
     if (!counties) return null
-    const feats = counties.features.filter((f) => f.properties.state === state)
     const rings = (g: Geo) => (g.type === 'Polygon' ? (g.coordinates as number[][][]) : (g.coordinates as number[][][][]).flat())
     let x0 = 180, x1 = -180, y0 = 90, y1 = -90
-    for (const f of feats) for (const r of rings(f.geometry)) for (const [x, y] of r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
+    for (const f of counties.features) if (f.properties.state === home)
+      for (const r of rings(f.geometry)) for (const [x, y] of r) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
+    // Pad around the state, then widen to the panel's shape so the neighbors fill the frame.
+    y0 -= 1.6; y1 += 1.6
     const k = Math.cos((((y0 + y1) / 2) * Math.PI) / 180)
-    const W = 440, H = 360, s = Math.min(W / ((x1 - x0) * k), H / (y1 - y0))
-    const ox = (W - (x1 - x0) * k * s) / 2, oy = (H - (y1 - y0) * s) / 2
-    const pr = (x: number, y: number) => [ox + (x - x0) * k * s, oy + (y1 - y) * s] as const
+    const needW = ((y1 - y0) * W) / H / k, cx = (x0 + x1) / 2
+    const half = Math.max(needW, x1 - x0 + 3) / 2
+    x0 = cx - half; x1 = cx + half
+    const s = Math.min(W / ((x1 - x0) * k), H / (y1 - y0))
+    const pr = (x: number, y: number) => [(x - x0) * k * s, (y1 - y) * s] as const
+    const feats = counties.features.filter((f) => {
+      const r = rings(f.geometry)[0]
+      const [mx, my] = r.reduce((acc, [x, y]) => [acc[0] + x / r.length, acc[1] + y / r.length], [0, 0])
+      return mx > x0 - 1 && mx < x1 + 1 && my > y0 - 1 && my < y1 + 1
+    })
     const path = (g: Geo) => rings(g).map((r) => 'M' + r.map(([x, y]) => pr(x, y).map((v) => v.toFixed(1)).join(',')).join('L') + 'Z').join('')
-    return { W, H, pr, feats: feats.map((f) => ({ f, d: path(f.geometry) })) }
-  }, [counties, state])
-  if (!shapes) return <div className="bc-note" style={{ height: 300, display: 'grid', placeItems: 'center' }}>Loading map…</div>
-  const scale = shadeScale(areas, state, hz)
-  const level = (id: string | null) => (id ? areas?.areas[id]?.forecast[hz - 1] ?? null : null)
-  const mine = shapes.feats.filter(({ f }) => f.properties.hsa === hsa)
+    return { pr, feats: feats.map((f) => ({ f, d: path(f.geometry), home: f.properties.state === home })) }
+  }, [counties, home])
+  if (!shapes || !frames.length) return <div className="bc-note" style={{ height: 300, display: 'grid', placeItems: 'center' }}>Loading map…</div>
+  const vals = frames[frame]?.vals ?? {}
+  const v = (id: string | null) => (id ? vals[id] ?? null : null)
   const p = pin ? shapes.pr(pin.lon, pin.lat) : null
   return (
-    <svg viewBox={`0 0 ${shapes.W} ${shapes.H}`} style={{ width: '100%', height: 'auto', display: 'block' }} role="img" aria-label={`${state} counties by forecast change`}>
-      {shapes.feats.map(({ f, d }) => (
-        <path key={f.properties.fips} d={d} fill={scale.color(level(f.properties.hsa))} stroke="#ffffff" strokeWidth="0.8">
-          <title>{f.properties.name} County: {level(f.properties.hsa)?.toFixed(1) ?? 'no data'} per 100k in {hz} wk</title>
+    <svg viewBox={`0 0 ${W} ${H}`} style={{ width: '100%', height: 'auto', display: 'block', borderRadius: 10, background: '#f6f7f9' }} role="img" aria-label="Respiratory admissions by area, one week at a time">
+      {shapes.feats.map(({ f, d, home: inHome }) => (
+        <path key={f.properties.fips} d={d} fill={rampColor(v(f.properties.hsa))} fillOpacity={inHome ? 1 : 0.38} stroke="#ffffff" strokeWidth="0.6" style={{ transition: 'fill .45s ease' }}>
+          <title>{f.properties.name} County, {f.properties.state}: {v(f.properties.hsa)?.toFixed(1) ?? 'no data'} per 100k</title>
         </path>
       ))}
-      {mine.map(({ f, d }) => <path key={'m' + f.properties.fips} d={d} fill="none" stroke="#15171a" strokeWidth="1.6" pointerEvents="none" />)}
-      {p && <g pointerEvents="none"><circle cx={p[0]} cy={p[1]} r="7" fill="#3b9bf5" fillOpacity=".25" /><circle cx={p[0]} cy={p[1]} r="3.5" fill="#3b9bf5" stroke="#fff" strokeWidth="1.5" /></g>}
+      {shapes.feats.filter(({ f }) => f.properties.hsa === hsa).map(({ f, d }) => <path key={'m' + f.properties.fips} d={d} fill="none" stroke="#15171a" strokeWidth="1.6" pointerEvents="none" />)}
+      {p && <g pointerEvents="none"><circle cx={p[0]} cy={p[1]} r="9" fill="#ffffff" fillOpacity=".6" /><circle cx={p[0]} cy={p[1]} r="4.5" fill="#15171a" stroke="#fff" strokeWidth="1.5" /></g>}
     </svg>
   )
 }
@@ -102,6 +135,24 @@ export default function ForecastPage({ h, forecast, drivers, scores, defaults, g
   const [hz, setHz] = useState(2)
   const counties = useJson<Counties>('counties.geojson')
   const areas = useJson<AreaFile>('forecast_area.json')
+  const frames = useFrames(areas.data, forecast, h.state)
+  const nowIdx = frames.findIndex((f) => f.ahead === 1) - 1
+  const [frame, setFrame] = useState(-1)
+  const [playing, setPlaying] = useState(false)
+  const cur = frame < 0 ? Math.max(0, nowIdx + hz) : frame
+  useEffect(() => { setFrame(-1) }, [hz, h.id])
+  useEffect(() => {
+    if (!playing || !frames.length) return
+    const t = window.setTimeout(() => {
+      if (cur >= frames.length - 1) { setPlaying(false); return }
+      setFrame(cur + 1)
+    }, cur === nowIdx ? 1100 : 650)
+    return () => clearTimeout(t)
+  }, [playing, cur, frames.length, nowIdx])
+  // Like weather radar: Play runs from the earliest week through the forecast (or resumes where you paused).
+  const play = () => { if (!playing && (frame < 0 || cur >= frames.length - 1)) setFrame(0); setPlaying(!playing) }
+  const fr = frames[cur]
+  const myVal = fr && h.hsa_id ? fr.vals[h.hsa_id] ?? null : null
   const sf = forecast?.states[h.state]
   const area = h.hsa_id ? areas.data?.areas[h.hsa_id] : undefined
   const aNow = area?.latest ?? null, aF = area?.forecast[hz - 1] ?? null
@@ -136,9 +187,44 @@ export default function ForecastPage({ h, forecast, drivers, scores, defaults, g
         </div>
       </header>
 
+      <section className="bc-panel bc-pad">
+        <div className="bc-h2">
+          <h2>Respiratory admissions by area</h2>
+          <span className="mut">per 100k people per week · {h.state} and neighbors · your area outlined</span>
+          <span className="bc-sp" />
+          {fr && <span className="mono" style={{ color: fr.ahead ? '#1d6fd6' : 'var(--ink2)' }}>
+            {fr.ahead ? `Forecast · week of ${wk(fr.week)} · ${fr.ahead} wk ahead` : cur === nowIdx ? `Now · week of ${wk(fr.week)}` : `Week of ${wk(fr.week)}`}
+            {myVal !== null && <> · your area <b>{myVal.toFixed(1)}</b></>}
+          </span>}
+        </div>
+        <div style={{ marginTop: 10 }}>
+          <RadarMap counties={counties.data} frames={frames} frame={cur} home={h.state} hsa={h.hsa_id} pin={h.lat != null && h.lon != null ? { lat: h.lat, lon: h.lon } : undefined} />
+        </div>
+        {frames.length > 0 && (
+          <div className="bc-radar-ctl">
+            <button className="bc-btn pri" onClick={play} aria-label={playing ? 'Pause' : 'Play'}>{playing ? '❚❚ Pause' : '▶ Play'}</button>
+            <div className="track">
+              <input type="range" min={0} max={frames.length - 1} value={cur} onChange={(e) => { setPlaying(false); setFrame(Number(e.target.value)) }} aria-label="Week" />
+              <div className="ticks mono">
+                <span>{wk(frames[0].week)}</span>
+                <span style={{ left: `${(nowIdx / (frames.length - 1)) * 100}%` }} className="now">now</span>
+                <span style={{ left: '100%' }} className="end">{wk(frames[frames.length - 1].week)}</span>
+              </div>
+              <div className="fzone" style={{ left: `${(nowIdx / (frames.length - 1)) * 100}%` }}>forecast</div>
+            </div>
+          </div>
+        )}
+        <div className="bc-legend" style={{ gap: 0 }}>
+          <span className="bc-ramp">{RAMP.map((r, i) => <i key={i} style={{ background: r.color }} />)}</span>
+          <span className="mono" style={{ marginLeft: 8 }}>0 · 2 · 4 · 6 · 8 · 11 · 15+</span>
+          <span className="bc-sp" />
+          <span>Past weeks are estimated per area from its state's actual numbers. Forecast weeks come from the model.</span>
+        </div>
+      </section>
+
       <div className="bc-grid5">
         <section className="bc-panel bc-pad s3">
-          <div className="bc-h2"><h2>Respiratory admissions</h2><span className="mut">per 100k people per week</span></div>
+          <div className="bc-h2"><h2>Your area and {h.state}</h2><span className="mut">per 100k people per week</span></div>
           <div className="bc-fstats">
             <div><div className="l">Your area now</div><div className="mono v">{aNow?.toFixed(1) ?? '–'}</div></div>
             <div><div className="l">Your area in {hz} wk</div><div className="mono v" style={{ color: 'var(--bad)' }}>{aF?.toFixed(1) ?? '–'} <span>{pctStr(aPct)}</span></div></div>
@@ -148,19 +234,6 @@ export default function ForecastPage({ h, forecast, drivers, scores, defaults, g
           {sf && fc.length > 0 && <StateChart weeks={sf.actual.weeks} actual={sf.actual.resp_adm_per100k} fc={fc} hz={hz} />}
           <div className="bc-note">Black: {h.state} actual. Blue: forecast, shaded where it will likely land. Your area ({area?.name ?? h.area}) follows the state, scaled by its own ER trend.</div>
         </section>
-
-        <section className="bc-panel bc-pad s2">
-          <div className="bc-h2"><h2>{h.state} in {hz} wk</h2><span className="mut">admissions per 100k · your area outlined</span></div>
-          <div style={{ marginTop: 10 }}>
-            <StateMap counties={counties.data} areas={areas.data} state={h.state} hsa={h.hsa_id} hz={hz} pin={GEO[h.id]} />
-          </div>
-          <div className="bc-legend" style={{ gap: 10 }}>
-            {shadeScale(areas.data, h.state, hz).legend.map((b) => <span key={b.label}><i style={{ background: b.color }} />{b.label}</span>)}
-          </div>
-        </section>
-      </div>
-
-      <div className="bc-grid5">
         <section className="bc-panel bc-pad s2" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div className="bc-h2"><h2>What's driving it</h2><span className="mut">{h.state}, {hz} wk ahead</span></div>
           {drv.map((d, i) => (
@@ -172,28 +245,26 @@ export default function ForecastPage({ h, forecast, drivers, scores, defaults, g
           ))}
           <p className="bc-note" style={{ margin: '6px 0 0' }}>How much each kind of public data pushes the forecast, compared with the latest week.</p>
         </section>
+      </div>
+
+      <div className="bc-grid5">
         <section className="bc-panel bc-pad s3">
           {replay ? <TrackRecord r={replay} unit="per 100k" horizon={hz} /> : <div className="bc-note">No track record for {h.state}.</div>}
           <p className="bc-note" style={{ margin: '4px 0 0' }}>Tested on two flu seasons the model never saw, against "next week looks like this week."</p>
         </section>
-      </div>
-
-      <section className="bc-panel">
-        <div className="bc-ph">
-          <h2>What it means for staffing</h2><span className="mut">patients in beds vs now, and the nurse shifts to plan</span>
-          <span className="bc-sp" /><button className="bc-btn sm" onClick={() => go('staffing')}>Open staffing board</button>
-        </div>
-        <div className="bc-staff3">
+        <section className="bc-panel s2">
+          <div className="bc-ph"><h2>What it means for staffing</h2><span className="bc-sp" /><button className="bc-btn sm" onClick={() => go('staffing')}>Staffing board</button></div>
           {weeks.map((w, i) => (
-            <div key={i} className={hz === i + 1 ? 'on' : ''}>
-              <div className="l">{i === 0 ? 'Next week' : `In ${i + 1} weeks`}</div>
-              <div className="mono big" style={{ color: w.extra > 0 ? 'var(--bad)' : 'var(--good)' }}>{w.extra >= 0 ? '+' : ''}{Math.round(w.extra)} <span>patients</span></div>
-              <div className="mono row">{w.occ !== null ? `${w.occ.toFixed(0)}% beds full` : ''}</div>
-              <div className="mono row">{w.shifts > 0 ? `${Math.round(w.shifts)} extra nurse shifts · saves ${usd(w.saved)} if booked now` : 'no extra shifts needed'}</div>
+            <div key={i} className={`bc-row bc-wkrow ${hz === i + 1 ? 'on' : ''}`} style={{ gridTemplateColumns: '84px 1fr' }}>
+              <span className="mut">{i === 0 ? 'Next week' : `In ${i + 1} weeks`}</span>
+              <div>
+                <div className="mono" style={{ fontSize: 18, color: w.extra > 0 ? 'var(--bad)' : 'var(--good)' }}>{w.extra >= 0 ? '+' : ''}{Math.round(w.extra)} <span className="mut" style={{ fontSize: 12 }}>patients{w.occ !== null ? ` · ${w.occ.toFixed(0)}% beds full` : ''}</span></div>
+                <div className="mono mut" style={{ fontSize: 12, marginTop: 2 }}>{w.shifts > 0 ? `${Math.round(w.shifts)} nurse shifts · saves ${usd(w.saved)} if booked now` : 'no extra shifts needed'}</div>
+              </div>
             </div>
           ))}
-        </div>
-      </section>
+        </section>
+      </div>
     </>
   )
 }
