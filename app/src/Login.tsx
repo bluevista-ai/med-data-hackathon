@@ -1,37 +1,47 @@
+import { useState } from 'react'
 import type { NetworkFile } from './types'
 
-// Demo login: the network admin sees every hospital; a hospital admin sees one.
+// Demo login, one question per screen: who are you, then (hospital admins only) which hospital.
 export default function Login({ net, onNetwork, onHospital, onExplore }: {
   net: NetworkFile | null; onNetwork: () => void; onHospital: (id: string) => void; onExplore: () => void
 }) {
+  const [step, setStep] = useState<'role' | 'hospital'>('role')
+  const network = net?.network ?? 'Intermountain Health'
+  const hs = net?.hospitals ?? []
+
   return (
-    <div className="welcome">
-      <div className="welcome-card">
-        <div className="brand big">Surge Watch</div>
-        <p className="lead">Know how busy your hospitals will be in the next 1–3 weeks, staff for it before it hits,
-          and reach the patients most likely to need you. Forecasts from free public data, tested on past flu seasons.</p>
-        <div className="demo-banner">Demo login for {net?.network ?? 'Intermountain Health'}. No password. Patients and staff
-          rosters are simulated; forecasts, beds and areas are real public data.</div>
+    <div className="bc-login">
+      <div className="bc-login-box">
+        <div className="bc-brand"><i />Surge Watch</div>
 
-        <div className="step"><span className="num">1</span> Network admin</div>
-        <button className="rolecard wide" onClick={onNetwork}>
-          <b>{net?.network ?? 'Intermountain Health'}: all {net?.hospitals.length ?? 5} hospitals</b>
-          <span>See which hospitals are heading into a surge, where nurse shifts are open, and who to reach.</span>
-        </button>
-
-        <div className="step"><span className="num">2</span> Or sign in as one hospital's admin</div>
-        <div className="hosp-list">
-          {(net?.hospitals ?? []).map((h) => (
-            <button key={h.id} className="rolecard" onClick={() => onHospital(h.id)}>
-              <b>{h.name}</b>
-              <span>{h.why}</span>
+        {step === 'role' ? <>
+          <h1>Sign in</h1>
+          <p className="mut">{network} demo</p>
+          <div className="bc-panel bc-choices">
+            <button onClick={onNetwork}>
+              <span><b>Network admin</b><span className="mut">All {hs.length || 5} hospitals</span></span><span className="chev">›</span>
             </button>
-          ))}
-        </div>
+            <button onClick={() => setStep('hospital')}>
+              <span><b>Hospital admin</b><span className="mut">One hospital</span></span><span className="chev">›</span>
+            </button>
+          </div>
+        </> : <>
+          <button className="bc-back" onClick={() => setStep('role')}>‹ Back</button>
+          <h1>Which hospital?</h1>
+          <p className="mut">{network}</p>
+          <div className="bc-panel bc-choices">
+            {hs.map((h) => (
+              <button key={h.id} onClick={() => onHospital(h.id)}>
+                <span><b>{h.name}</b><span className="mut">{h.city}, {h.state}</span></span><span className="chev">›</span>
+              </button>
+            ))}
+          </div>
+        </>}
 
-        <div className="explore muted small">
-          <button className="link-btn" onClick={onExplore}>Not with Intermountain? Explore any of 5,435 US hospitals</button>
-        </div>
+        <p className="bc-login-foot mut">
+          Demo, no password. Patients and staff are simulated.<br />
+          <a href="#" onClick={(e) => { e.preventDefault(); onExplore() }}>Explore any US hospital</a>
+        </p>
       </div>
     </div>
   )

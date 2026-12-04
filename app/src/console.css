@@ -103,3 +103,25 @@
 /* Track record chart inside the console */
 .bc .track { background: none !important; box-shadow: none !important; border: 0 !important; padding: 0 !important; backdrop-filter: none !important; }
 .bc .track .chart { width: 100%; height: auto; max-height: 190px; display: block; }
+
+/* Login: one question per screen */
+.bc-login { min-height: 100vh; background: #f4f5f7; display: flex; justify-content: center; align-items: flex-start; padding: 14vh 20px 40px; box-sizing: border-box;
+  font-family: Inter, -apple-system, system-ui, sans-serif; color: #15171a; font-size: 13px; --accent: #3b9bf5; }
+.bc-login * { box-sizing: border-box; }
+.bc-login-box { width: 100%; max-width: 380px; }
+.bc-login .bc-brand { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px; padding: 0; margin-bottom: 28px; }
+.bc-login .bc-brand i { width: 10px; height: 10px; background: var(--accent); border-radius: 3px; }
+.bc-login h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.bc-login .mut { color: #6b7280; }
+.bc-login h1 + .mut { margin: 4px 0 18px; }
+.bc-login .bc-panel { background: #fff; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,.05); }
+.bc-choices { display: flex; flex-direction: column; overflow: hidden; }
+.bc-choices button { font: inherit; cursor: pointer; border: 0; background: none; text-align: left; padding: 14px 16px; display: flex; align-items: center; gap: 12px; color: #15171a; }
+.bc-choices button + button { border-top: 1px solid #f1f2f4; }
+.bc-choices button:hover { background: #f8f9fb; }
+.bc-choices button > span:first-child { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.bc-choices b { font-weight: 600; font-size: 14px; }
+.bc-choices .chev { color: #9ca3af; font-size: 18px; }
+.bc-back { font: inherit; cursor: pointer; border: 0; background: none; color: #4b5563; padding: 0; margin-bottom: 12px; }
+.bc-login-foot { margin-top: 20px; font-size: 12px; line-height: 1.7; }
+.bc-login-foot a { color: #1d6fd6; text-decoration: none; }
