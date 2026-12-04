@@ -182,5 +182,7 @@ To rebuild only the simulated network: `.venv/bin/python -m pipeline.synthetic`.
 | `app/` | Vite + React + TypeScript; deck.gl + MapLibre for the national explorer; static, no back end |
 | `app/public/data/` | The JSON files the app reads (committed) |
 | `docs/` | [Memo](docs/MEMO.md), [PRD](docs/PRD.md) ([PDF](docs/Upstream_PRD.pdf)), [build plan](docs/PLAN.md), [data sources](docs/DATA_SOURCES.md), [data contract](docs/DATA_CONTRACT.md) |
+| `docs/brand/` | [Brand guide](docs/brand/BRAND.md): name, logo files, colors, type |
+| `docs/design/` | [Claude Design boards](docs/design/README.md): every UI exploration and what was chosen |
 | `reports/` | Baseline and model scores |
 | `ProjectBreif.md` | The hackathon's participant brief |

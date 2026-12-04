@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>NS2 · Huddle wall</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#090b0e}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #e6e8eb; background: #090b0e; min-height: 720px; box-sizing: border-box; padding: 36px 48px; display: flex; flex-direction: column; gap: 32px">
+  <header style="display: flex; align-items: baseline; gap: 20px; flex-wrap: wrap">
+    <span style="display: inline-flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600"><span style="width: 14px; height: 14px; background: {{accent}}; border-radius: 3px"></span>Intermountain Medical · night huddle</span>
+    <div style="flex: 1"></div>
+    <span class="mono" style="font-size: 44px; color: #c3c8cf">18:45</span>
+  </header>
+
+  <section aria-label="Tonight by unit" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px">
+    <sc-for list="{{units}}" as="u" hint-placeholder-count="4">
+      <div style="border-top: 6px solid {{u.bar}}; padding-top: 16px">
+        <div style="font-size: 22px; color: #8b939e">{{u.name}}</div>
+        <div class="mono" style="font-size: 96px; line-height: 1; margin-top: 10px; color: {{u.color}}">{{u.gap}}</div>
+        <div class="mono" style="font-size: 20px; color: #6b7480; margin-top: 10px">{{u.on}} / {{u.need}} nurses</div>
+      </div>
+    </sc-for>
+  </section>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; border-top: 1px solid #1a1f26; padding-top: 28px">
+    <div>
+      <div style="font-size: 18px; color: #8b939e">Respiratory patients in house</div>
+      <div class="mono" style="font-size: 56px; margin-top: 8px">47 <span style="font-size: 24px; color: #f8c18f">↑ 9 since Mon</span></div>
+    </div>
+    <div>
+      <div style="font-size: 18px; color: #8b939e">Expected admits tonight</div>
+      <div class="mono" style="font-size: 56px; margin-top: 8px">6 – 8</div>
+    </div>
+    <div>
+      <div style="font-size: 18px; color: #8b939e">Next 3 nights</div>
+      <div style="display: flex; gap: 20px; margin-top: 12px">
+        <sc-for list="{{next}}" as="n" hint-placeholder-count="3">
+          <div><div style="font-size: 16px; color: #6b7480">{{n.d}}</div><div class="mono" style="font-size: 36px; color: {{n.color}}">{{n.v}}</div></div>
+        </sc-for>
+      </div>
+    </div>
+  </div>
+
+  <footer style="font-size: 20px; color: #c3c8cf; border-left: 4px solid {{accent}}; padding-left: 16px">{{ask}}</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7cc0ff","options":["#7cc0ff","#5ab0ff","#3b9bf5","#9ad0ff"]},"ask":{"editor":"text","default":"Ask at huddle: who can stay 4 hours past 07:00 on Med-Surg? Float pool has 2 ICU nurses free at 23:00."},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#7cc0ff';
+    const ask = this.props.ask ?? 'Ask at huddle: who can stay 4 hours past 07:00 on Med-Surg? Float pool has 2 ICU nurses free at 23:00.';
+    const units = [
+      { name: 'Med-Surg', on: 26, need: 29 },
+      { name: 'ICU', on: 10, need: 12 },
+      { name: 'ER', on: 9, need: 9 },
+      { name: 'Step-down', on: 5, need: 5 },
+    ].map((u) => {
+      const g = u.on - u.need;
+      return { ...u, gap: g < 0 ? String(g) : 'OK', color: g < 0 ? '#f8c18f' : '#7ee2a8', bar: g < 0 ? '#f59e4b' : '#2a313b' };
+    });
+    const next = [{ d: 'Fri', v: '−6' }, { d: 'Sat', v: '−4' }, { d: 'Sun', v: '−2' }].map((n) => ({ ...n, color: n.v === '−2' ? '#c3c8cf' : '#f8c18f' }));
+    return { accent, ask, units, next };
+  }
+}
+</script>
+</body>
+</html>

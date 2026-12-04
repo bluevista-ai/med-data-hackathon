@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B · Soft surfaces</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f5f5f7}
+a{color:#1d6fd6;text-decoration:none}a:hover{color:#0f4fa3}
+button{font:inherit;cursor:pointer}
+.num{font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="font-family: -apple-system, 'SF Pro Text', Inter, system-ui, sans-serif; color: #1d1d1f; background: #f5f5f7; min-height: 900px; display: flex; flex-wrap: wrap; gap: 0">
+
+  <nav aria-label="Main" style="flex: 1 1 220px; max-width: 240px; box-sizing: border-box; padding: 24px 14px; display: flex; flex-direction: column; gap: 4px; font-size: 14px">
+    <div style="display: flex; align-items: center; gap: 10px; padding: 0 10px 22px; font-weight: 600; font-size: 15px">
+      <span style="width: 26px; height: 26px; border-radius: 8px; background: {{accent}}; display: inline-flex; align-items: center; justify-content: center">
+        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 9h3l1.5-4 2.5 7 1.5-3H14" fill="none" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </span>
+      Surge Watch
+    </div>
+    <a href="#" style="padding: 9px 12px; border-radius: 10px; background: #ffffff; color: #1d1d1f; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,0.06)">Overview</a>
+    <a href="#" style="padding: 9px 12px; border-radius: 10px; color: #3a3a3c">Staffing</a>
+    <a href="#" style="padding: 9px 12px; border-radius: 10px; color: #3a3a3c">Patients</a>
+    <a href="#" style="padding: 9px 12px; border-radius: 10px; color: #3a3a3c">Forecast and data</a>
+    <div style="padding: 22px 12px 6px; font-size: 12px; color: #6e6e73; font-weight: 600">Intermountain Health</div>
+    <sc-for list="{{hospitals}}" as="h" hint-placeholder-count="5">
+      <a href="#" style="padding: 7px 12px; border-radius: 10px; color: #3a3a3c; font-size: 13px">{{h}}</a>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 36px 48px; max-width: 1060px; display: flex; flex-direction: column; gap: 20px">
+    <header style="display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+      <div>
+        <div style="font-size: 13px; color: #6e6e73">Intermountain Medical Center</div>
+        <h1 style="margin: 4px 0 0; font-size: 34px; font-weight: 700; letter-spacing: -0.025em">Overview</h1>
+      </div>
+      <div style="flex: 1"></div>
+      <div role="group" aria-label="Forecast horizon" style="display: inline-flex; background: #e8e8ed; border-radius: 9px; padding: 2px; font-size: 13px">
+        <button style="border: 0; background: transparent; color: #3a3a3c; padding: 6px 14px; border-radius: 7px">1 week</button>
+        <button style="border: 0; background: #ffffff; color: #1d1d1f; padding: 6px 14px; border-radius: 7px; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.12)">2 weeks</button>
+        <button style="border: 0; background: transparent; color: #3a3a3c; padding: 6px 14px; border-radius: 7px">3 weeks</button>
+      </div>
+    </header>
+
+    <section style="background: #ffffff; border-radius: 22px; padding: 26px 28px; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.05); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: center">
+      <div>
+        <div style="font-size: 13px; color: #c2410c; font-weight: 600">Surge building</div>
+        <p style="margin: 8px 0 0; font-size: 24px; line-height: 1.3; font-weight: 600; letter-spacing: -0.015em">18 more patients in beds next week, and 40 nurse shifts still open.</p>
+        <p style="margin: 10px 0 0; font-size: 14px; color: #6e6e73; line-height: 1.5">Flu is climbing in local wastewater. Respiratory admissions are forecast to rise 83% in two weeks.</p>
+        <div style="display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap">
+          <a href="#" style="background: {{accent}}; color: #ffffff; padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 600">Fill open shifts</a>
+          <a href="#" style="background: #f2f2f7; color: #1d1d1f; padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 500">Reach 61 patients</a>
+        </div>
+      </div>
+      <figure style="margin: 0" aria-label="Patients in beds, change from now, next three weeks">
+        <div class="num" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; align-items: end; height: 170px; padding: 0 6px; border-bottom: 1px solid #e5e5ea">
+          <sc-for list="{{bars}}" as="b" hint-placeholder-count="4">
+            <div style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 6px">
+              <span style="font-size: 13px; font-weight: 600; color: {{b.labelColor}}">{{b.label}}</span>
+              <span style="width: 100%; max-width: 54px; height: {{b.h}}; background: {{b.color}}; border-radius: 10px 10px 4px 4px"></span>
+            </div>
+          </sc-for>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 8px 6px 0; font-size: 12px; color: #6e6e73; text-align: center">
+          <span>Now</span><span>Week 1</span><span>Week 2</span><span>Week 3</span>
+        </div>
+        <figcaption style="font-size: 12px; color: #6e6e73; margin-top: 10px">Patients in beds compared with today. Likely range shown in the light bar.</figcaption>
+      </figure>
+    </section>
+
+    <section aria-label="Key numbers" class="num" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+      <sc-for list="{{metrics}}" as="m" hint-placeholder-count="3">
+        <div style="background: #ffffff; border-radius: 18px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(0,0,0,0.04)">
+          <div style="font-size: 13px; color: #6e6e73">{{m.label}}</div>
+          <div style="display: flex; align-items: baseline; gap: 10px; margin-top: 6px">
+            <span style="font-size: 30px; font-weight: 700; letter-spacing: -0.02em">{{m.value}}</span>
+            <span style="font-size: 13px; font-weight: 600; color: {{m.deltaColor}}">{{m.delta}}</span>
+          </div>
+          <svg width="100%" height="34" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true" style="margin-top: 8px"><polyline points="{{m.spark}}" fill="none" stroke="{{m.sparkColor}}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        </div>
+      </sc-for>
+    </section>
+
+    <section style="background: #ffffff; border-radius: 18px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); overflow: hidden">
+      <h2 style="margin: 0; padding: 16px 20px 6px; font-size: 15px; font-weight: 600">This week</h2>
+      <sc-for list="{{todo}}" as="t" hint-placeholder-count="3">
+        <a href="#" style="display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-top: 1px solid #f2f2f7; color: #1d1d1f">
+          <span style="width: 34px; height: 34px; border-radius: 10px; background: {{t.tint}}; display: inline-flex; align-items: center; justify-content: center; flex: none; font-size: 13px; font-weight: 700; color: {{t.ink}}">{{t.n}}</span>
+          <span style="flex: 1; font-size: 14px; line-height: 1.4">{{t.text}}</span>
+          <svg width="8" height="14" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6" fill="none" stroke="#c7c7cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3b9bf5","options":["#3b9bf5","#5ab0ff","#0a84ff","#34c3eb"]},"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#3b9bf5';
+    const hospitals = ['Intermountain Medical Center', 'Utah Valley Hospital', 'St. George Regional', 'Lutheran Hospital', 'St. Vincent Regional'];
+    const raw = [['0', 0], ['+18', 18], ['+12', 12], ['−13', -13]];
+    const bars = raw.map(([label, v], i) => ({
+      label, h: Math.max(6, Math.abs(v) / 18 * 120) + 'px',
+      color: i === 0 ? '#d1d1d6' : v >= 0 ? '#f5a35c' : '#a9d3fb',
+      labelColor: v > 0 ? '#c2410c' : v < 0 ? '#1d6fd6' : '#6e6e73',
+    }));
+    const spark = (vals) => vals.map((v, i) => `${i * (200 / (vals.length - 1))},${32 - v * 28}`).join(' ');
+    const metrics = [
+      { label: 'Respiratory admissions / wk', value: '30', delta: '+83% in 2 wk', deltaColor: '#c2410c', spark: spark([0.15, 0.18, 0.2, 0.26, 0.35, 0.5, 0.72, 1]), sparkColor: '#ea7a2a' },
+      { label: 'Open nurse shifts', value: '40', delta: 'this week', deltaColor: '#6e6e73', spark: spark([0.1, 0.2, 0.15, 0.4, 0.55, 0.5, 0.9, 1]), sparkColor: '#d14343' },
+      { label: 'Patients to reach', value: '61', delta: '0 contacted', deltaColor: '#6e6e73', spark: spark([0.3, 0.35, 0.4, 0.45, 0.55, 0.62, 0.7, 0.8]), sparkColor: accent },
+    ];
+    const todo = [
+      { n: '40', text: 'Open nurse shifts this week, most on Med-Surg nights', tint: '#fdecec', ink: '#b42318' },
+      { n: '61', text: 'High-risk patients to text about a flu shot before the peak', tint: '#e8f3fe', ink: '#1d6fd6' },
+      { n: '−13', text: 'Fewer patients in week 3: room for elective cases', tint: '#f2f2f7', ink: '#3a3a3c' },
+    ];
+    return { accent, hospitals, bars, metrics, todo };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B+C · Soft console</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#f4f5f7}
+a{color:#1d6fd6;text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="font-family: Inter, -apple-system, system-ui, sans-serif; color: #15171a; background: #f4f5f7; min-height: 900px; font-size: 13px; display: flex; flex-wrap: wrap">
+  <nav aria-label="Main" style="flex: 1 1 200px; max-width: 216px; box-sizing: border-box; padding: 20px 12px; display: flex; flex-direction: column; gap: 2px">
+    <div style="display: flex; align-items: center; gap: 8px; padding: 2px 10px 18px; font-weight: 600; font-size: 14px"><span style="width: 10px; height: 10px; background: {{accent}}; border-radius: 3px"></span>Surge Watch</div>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; background: #ffffff; color: #15171a; font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,0.06)">Overview</a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #4b5563; display: flex; justify-content: space-between">Staffing<span class="mono" style="color: #c2410c">40</span></a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #4b5563; display: flex; justify-content: space-between">Patients<span class="mono" style="color: #6b7280">61</span></a>
+    <a href="#" style="padding: 8px 10px; border-radius: 8px; color: #4b5563">Forecast and data</a>
+    <div style="padding: 20px 10px 6px; font-size: 11px; color: #6b7280; font-weight: 600">Intermountain Health</div>
+    <sc-for list="{{hospitals}}" as="h" hint-placeholder-count="5">
+      <a href="#" style="padding: 6px 10px; border-radius: 8px; color: #4b5563; font-size: 12.5px; display: flex; justify-content: space-between; gap: 8px"><span>{{h.name}}</span><span class="mono" style="color: {{h.color}}">{{h.open}}</span></a>
+    </sc-for>
+  </nav>
+
+  <main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 20px 28px 36px; max-width: 1080px; display: flex; flex-direction: column; gap: 14px">
+    <header style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+      <div><div style="color: #6b7280; font-size: 12px">Intermountain Medical Center · Murray, UT</div><h1 style="margin: 2px 0 0; font-size: 22px; font-weight: 700; letter-spacing: -0.02em">Overview</h1></div>
+      <div style="flex: 1"></div>
+      <div role="group" aria-label="Forecast horizon" style="display: inline-flex; background: #e6e8ec; border-radius: 8px; padding: 2px">
+        <button style="border: 0; background: transparent; color: #4b5563; padding: 5px 12px; border-radius: 6px">1 wk</button>
+        <button style="border: 0; background: #ffffff; color: #15171a; padding: 5px 12px; border-radius: 6px; font-weight: 600; box-shadow: 0 1px 2px rgba(16,24,40,0.1)">2 wk</button>
+        <button style="border: 0; background: transparent; color: #4b5563; padding: 5px 12px; border-radius: 6px">3 wk</button>
+      </div>
+    </header>
+
+    <section aria-label="Key numbers" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+        <div style="background: #ffffff; border-radius: 12px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(16,24,40,0.05)">
+          <div style="color: #6b7280; font-size: 12px">{{k.label}}</div>
+          <div style="display: flex; align-items: baseline; gap: 8px; margin-top: 6px"><span class="mono" style="font-size: 24px; font-weight: 500">{{k.value}}</span><span class="mono" style="font-size: 12px; color: {{k.subColor}}">{{k.sub}}</span></div>
+          <svg width="100%" height="26" viewBox="0 0 200 26" preserveAspectRatio="none" aria-hidden="true" style="margin-top: 6px"><polyline points="{{k.spark}}" fill="none" stroke="{{k.line}}" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        </div>
+      </sc-for>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+      <section style="grid-column: span 3; background: #ffffff; border-radius: 12px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(16,24,40,0.05)">
+        <div style="display: flex; align-items: baseline; gap: 10px"><h2 style="margin: 0; font-size: 13px; font-weight: 600">Open shifts this week</h2><span style="color: #6b7280">40 · most on Med-Surg nights</span><div style="flex: 1"></div><a href="#">Fill shifts</a></div>
+        <table class="mono" style="width: 100%; border-collapse: separate; border-spacing: 4px; margin-top: 10px; font-size: 12px">
+          <thead><tr><th></th><sc-for list="{{days}}" as="d" hint-placeholder-count="7"><th style="font-weight: 400; color: #6b7280; font-family: Inter, sans-serif">{{d}}</th></sc-for></tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+              <tr><td style="color: #4b5563; font-family: Inter, sans-serif; white-space: nowrap; padding-right: 6px">{{r.name}}</td>
+                <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="7"><td style="height: 28px; text-align: center; border-radius: 6px; background: {{c.bg}}; color: {{c.ink}}">{{c.t}}</td></sc-for>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </section>
+      <section style="grid-column: span 2; background: #ffffff; border-radius: 12px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(16,24,40,0.05); display: flex; flex-direction: column; gap: 8px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600">Why it's rising</h2>
+        <sc-for list="{{drivers}}" as="d" hint-placeholder-count="4">
+          <div style="display: grid; grid-template-columns: 84px 1fr 48px; gap: 10px; align-items: center">
+            <span style="color: #4b5563">{{d.name}}</span>
+            <span style="height: 6px; background: #f1f2f4; border-radius: 3px; position: relative"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{d.w}}; background: {{d.color}}; border-radius: 3px"></span></span>
+            <span class="mono" style="text-align: right">{{d.v}}</span>
+          </div>
+        </sc-for>
+        <p style="margin: 6px 0 0; color: #6b7280; font-size: 12px; line-height: 1.5">Flu in local wastewater leads. On the last two flu seasons this forecast was 33% closer than last week's number.</p>
+      </section>
+    </div>
+
+    <section style="background: #ffffff; border-radius: 12px; box-shadow: 0 1px 2px rgba(16,24,40,0.05)">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600">Reach before the peak</h2><span style="color: #6b7280">61 high-risk patients</span>
+        <div style="flex: 1"></div>
+        <button style="border: 0; background: #f1f2f4; color: #15171a; border-radius: 8px; padding: 6px 12px">Preview text</button>
+        <button style="border: 0; background: {{accent}}; color: #ffffff; border-radius: 8px; padding: 6px 12px; font-weight: 600">Send to 61</button>
+      </div>
+      <sc-for list="{{patients}}" as="p" hint-placeholder-count="4">
+        <div style="display: grid; grid-template-columns: 1.4fr 0.5fr 0.7fr 1.6fr 0.6fr; gap: 10px; padding: 10px 16px; border-top: 1px solid #f1f2f4; align-items: center">
+          <span style="font-weight: 500">{{p.name}}</span><span class="mono" style="color: #4b5563">{{p.age}}</span><span class="mono" style="color: #6b7280">{{p.zip}}</span><span style="color: #4b5563">{{p.cond}}</span><span class="mono" style="color: #6b7280; text-align: right">{{p.last}}</span>
+        </div>
+      </sc-for>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3b9bf5","options":["#3b9bf5","#5ab0ff","#2f80ed","#0ea5e9"]},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#3b9bf5';
+    const hospitals = [
+      { name: 'Intermountain Medical', open: '40', color: '#c2410c' }, { name: 'Utah Valley', open: '19', color: '#c2410c' },
+      { name: 'St. George Regional', open: '18', color: '#c2410c' }, { name: 'Lutheran', open: '13', color: '#c2410c' }, { name: 'St. Vincent', open: '3', color: '#6b7280' },
+    ];
+    const spark = (v) => v.map((y, i) => `${i * (200 / (v.length - 1))},${24 - y * 22}`).join(' ');
+    const kpis = [
+      { label: 'Respiratory admits / wk', value: '30', sub: '+83%', subColor: '#c2410c', line: '#ea7a2a', spark: spark([0.1, 0.13, 0.18, 0.25, 0.37, 0.55, 0.78, 1]) },
+      { label: 'Patients in beds vs now', value: '+18', sub: 'next wk', subColor: '#6b7280', line: '#9ca3af', spark: spark([0.4, 0.42, 0.45, 0.5, 0.62, 1, 0.8, 0.2]) },
+      { label: 'Open nurse shifts', value: '40', sub: 'this wk', subColor: '#b42318', line: '#e05252', spark: spark([0.1, 0.15, 0.2, 0.3, 0.45, 0.6, 0.8, 1]) },
+      { label: 'Patients to reach', value: '61', sub: '0 sent', subColor: '#6b7280', line: accent, spark: spark([0.3, 0.35, 0.42, 0.5, 0.6, 0.7, 0.8, 0.9]) },
+    ];
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const g = { 'ER day': [1, 0, 0, 0, 0, 1, 0], 'ER night': [0, 0, 0, 1, 0, 0, 0], 'ICU day': [0, 0, 0, 1, 0, 2, 1], 'ICU night': [2, 1, 0, 1, 0, 2, 0], 'Med-Surg day': [2, 0, 0, 3, 3, 2, 2], 'Med-Surg night': [3, 0, 0, 1, 4, 2, 5] };
+    const shade = (v) => v === 0 ? { bg: '#f6f7f9', ink: '#c3c7ce', t: '·' } : v === 1 ? { bg: '#fdeedd', ink: '#9a3412', t: '−1' } : v <= 3 ? { bg: '#fbd0a7', ink: '#7c2d12', t: '−' + v } : { bg: '#f08a4b', ink: '#ffffff', t: '−' + v };
+    const rows = Object.entries(g).map(([name, v]) => ({ name, cells: v.map(shade) }));
+    const raw = [['Viruses', 33.5], ['Season', 24.4], ['Weather', 4.2], ['Air', 0.4]];
+    const drivers = raw.map(([name, v], i) => ({ name, v: '+' + v.toFixed(1) + '%', w: Math.max(2, v / 33.5 * 100) + '%', color: i === 0 ? accent : '#c3c7ce' }));
+    const patients = [
+      { name: 'Jack Stone', age: 93, zip: '84107', cond: 'Asthma, COPD, diabetes', last: '11 mo' },
+      { name: 'Benjamin Ferguson', age: 82, zip: '84129', cond: 'Diabetes, heart disease', last: '17 mo' },
+      { name: 'Martha Clark', age: 78, zip: '84081', cond: 'COPD, diabetes', last: '15 mo' },
+      { name: 'Judy Sanders', age: 90, zip: '84101', cond: 'Asthma, COPD', last: '14 mo' },
+    ];
+    return { accent, hospitals, kpis, days, rows, drivers, patients };
+  }
+}
+</script>
+</body>
+</html>

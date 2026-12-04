@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>C · Night shift</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0e1116}
+a{color:#7cc0ff;text-decoration:none}a:hover{text-decoration:underline}
+button{font:inherit;cursor:pointer}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace;font-variant-numeric:tabular-nums}
+</style>
+</helmet>
+<div style="font-family: 'IBM Plex Sans', system-ui, sans-serif; color: #e6e8eb; background: #0e1116; min-height: 900px; font-size: 13px">
+  <header style="display: flex; align-items: center; gap: 18px; padding: 0 24px; height: 50px; border-bottom: 1px solid #1f242c; flex-wrap: wrap">
+    <div style="display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 14px"><span style="width: 10px; height: 10px; background: {{accent}}; border-radius: 2px"></span>Surge Watch</div>
+    <span style="color: #39414d">/</span>
+    <span style="color: #c3c8cf">Intermountain Medical Center</span>
+    <nav aria-label="Sections" style="display: flex; gap: 2px; margin-left: 8px">
+      <a href="#" style="padding: 15px 10px 13px; color: #e6e8eb; font-weight: 600; border-bottom: 2px solid {{accent}}; text-decoration: none">Overview</a>
+      <a href="#" style="padding: 15px 10px 13px; color: #8b939e; text-decoration: none">Staffing</a>
+      <a href="#" style="padding: 15px 10px 13px; color: #8b939e; text-decoration: none">Patients</a>
+      <a href="#" style="padding: 15px 10px 13px; color: #8b939e; text-decoration: none">Forecast</a>
+    </nav>
+    <div style="flex: 1"></div>
+    <span class="mono" style="color: #6b7480; font-size: 12px">02:14 · data through Nov 28</span>
+  </header>
+
+  <div style="box-sizing: border-box; padding: 18px 24px 36px; max-width: 1280px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #3b2a1a; background: #1a140e; border-radius: 6px">
+      <span style="display: inline-flex; gap: 2px" aria-hidden="true"><span style="width: 4px; height: 14px; background: #f59e4b"></span><span style="width: 4px; height: 14px; background: #f59e4b"></span><span style="width: 4px; height: 14px; background: #f59e4b"></span></span>
+      <span style="font-weight: 600; color: #f8c18f">Surge building</span>
+      <span style="color: #c3c8cf">Respiratory admissions up 83% in 2 weeks. Tonight's gaps: Med-Surg night −3, ICU night −2.</span>
+      <div style="flex: 1"></div>
+      <button style="border: 1px solid {{accent}}; background: {{accent}}; color: #06111d; border-radius: 4px; padding: 5px 10px; font-weight: 600">Fill tonight</button>
+    </div>
+
+    <section aria-label="Key numbers" style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid #1f242c; border-radius: 6px; background: #12161c">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="5">
+        <div style="padding: 14px 16px; border-right: {{k.rule}}">
+          <div style="color: #8b939e; font-size: 12px">{{k.label}}</div>
+          <div class="mono" style="font-size: 24px; margin-top: 6px; color: {{k.color}}">{{k.value}}</div>
+          <svg width="100%" height="22" viewBox="0 0 200 22" preserveAspectRatio="none" aria-hidden="true" style="margin-top: 6px"><polyline points="{{k.spark}}" fill="none" stroke="{{k.line}}" stroke-width="1.5"/></svg>
+          <div class="mono" style="font-size: 12px; color: #6b7480">{{k.sub}}</div>
+        </div>
+      </sc-for>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px">
+      <section style="grid-column: span 3; border: 1px solid #1f242c; border-radius: 6px; background: #12161c; padding: 14px 16px">
+        <div style="display: flex; align-items: baseline; gap: 10px"><h2 style="margin: 0; font-size: 13px; font-weight: 600">Open shifts, next 7 days</h2><span style="color: #6b7480">needed − scheduled</span><div style="flex: 1"></div><a href="#">Schedule</a></div>
+        <table class="mono" style="width: 100%; border-collapse: separate; border-spacing: 3px; margin-top: 10px; font-size: 12px">
+          <thead><tr><th></th><sc-for list="{{days}}" as="d" hint-placeholder-count="7"><th style="font-weight: 400; color: #6b7480">{{d}}</th></sc-for></tr></thead>
+          <tbody>
+            <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+              <tr><td style="color: #8b939e; font-family: 'IBM Plex Sans', sans-serif; white-space: nowrap; padding-right: 8px">{{r.name}}</td>
+                <sc-for list="{{r.cells}}" as="c" hint-placeholder-count="7"><td style="height: 28px; text-align: center; border-radius: 3px; background: {{c.bg}}; color: {{c.ink}}">{{c.t}}</td></sc-for>
+              </tr>
+            </sc-for>
+          </tbody>
+        </table>
+      </section>
+      <section style="grid-column: span 2; border: 1px solid #1f242c; border-radius: 6px; background: #12161c; padding: 14px 16px">
+        <h2 style="margin: 0 0 10px; font-size: 13px; font-weight: 600">Respiratory admissions / 100k</h2>
+        <svg width="100%" height="170" viewBox="0 0 400 170" role="img" aria-label="Actual admissions rising from 2 to 6.4, forecast 8.8, 11.8, 15.1 with range">
+          <line x1="0" y1="150" x2="400" y2="150" stroke="#1f242c"/>
+          <line x1="0" y1="90" x2="400" y2="90" stroke="#1a1f26" stroke-dasharray="2 4"/>
+          <line x1="0" y1="30" x2="400" y2="30" stroke="#1a1f26" stroke-dasharray="2 4"/>
+          <polygon points="250,104 310,101 360,80 400,72 400,124 360,118 310,124 250,104" fill="rgba(124,192,255,0.14)"/>
+          <polyline points="0,140 40,138 80,136 120,132 160,128 200,121 250,104" fill="none" stroke="#9aa3ad" stroke-width="2"/>
+          <polyline points="250,104 310,111 360,99 400,88" fill="none" stroke="{{accent}}" stroke-width="2" stroke-dasharray="5 4"/>
+          <circle cx="250" cy="104" r="3.5" fill="#e6e8eb"/>
+          <text x="400" y="22" text-anchor="end" font-family="IBM Plex Mono" font-size="11" fill="#8b939e">15.1 in 3 wk</text>
+          <text x="250" y="166" text-anchor="middle" font-family="IBM Plex Mono" font-size="11" fill="#6b7480">now</text>
+        </svg>
+        <div class="mono" style="color: #6b7480; font-size: 12px; margin-top: 4px">Backtest error 33% below carry-forward</div>
+      </section>
+    </div>
+
+    <section style="border: 1px solid #1f242c; border-radius: 6px; background: #12161c">
+      <div style="display: flex; align-items: center; gap: 10px; padding: 11px 16px; border-bottom: 1px solid #1f242c">
+        <h2 style="margin: 0; font-size: 13px; font-weight: 600">Outreach queue</h2><span style="color: #6b7480">61 high-risk · flu/RSV</span>
+        <div style="flex: 1"></div>
+        <button style="border: 1px solid #2b323c; background: #12161c; color: #c3c8cf; border-radius: 4px; padding: 5px 10px">Preview</button>
+        <button style="border: 1px solid {{accent}}; background: {{accent}}; color: #06111d; border-radius: 4px; padding: 5px 10px; font-weight: 600">Send to 61</button>
+      </div>
+      <table style="width: 100%; border-collapse: collapse">
+        <tbody>
+          <sc-for list="{{patients}}" as="p" hint-placeholder-count="4">
+            <tr style="border-top: 1px solid #181c22"><td style="padding: 8px 16px">{{p.name}}</td><td class="mono" style="padding: 8px; color: #c3c8cf">{{p.age}}</td><td class="mono" style="padding: 8px; color: #8b939e">{{p.zip}}</td><td style="padding: 8px; color: #8b939e">{{p.cond}}</td><td class="mono" style="padding: 8px 16px; color: #8b939e; text-align: right">{{p.last}}</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7cc0ff","options":["#7cc0ff","#5ab0ff","#38bdf8","#a5d8ff"]},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#7cc0ff';
+    const spark = (v) => v.map((y, i) => `${i * (200 / (v.length - 1))},${20 - y * 18}`).join(' ');
+    const kpis = [
+      { label: 'Resp. admits / wk', value: '16 → 30', sub: '+83% in 2 wk', color: '#f8c18f', line: '#f59e4b', spark: spark([0.1, 0.14, 0.2, 0.3, 0.45, 0.7, 1]) },
+      { label: 'Beds vs now', value: '+18', sub: 'wk2 +12 · wk3 −13', color: '#e6e8eb', line: '#5b6470', spark: spark([0.4, 0.45, 0.5, 0.6, 1, 0.8, 0.1]) },
+      { label: 'Occupancy', value: '64.8%', sub: '→ 68.5% next wk', color: '#e6e8eb', line: '#5b6470', spark: spark([0.5, 0.52, 0.48, 0.55, 0.6, 0.64, 0.7]) },
+      { label: 'Open shifts', value: '40', sub: 'this week', color: '#ff9a9a', line: '#f07171', spark: spark([0.1, 0.2, 0.15, 0.4, 0.55, 0.6, 1]) },
+      { label: 'To reach', value: '61', sub: '0 contacted', color: '#e6e8eb', line: accent, spark: spark([0.2, 0.3, 0.35, 0.45, 0.6, 0.7, 0.8]) },
+    ].map((k, i) => ({ ...k, rule: i < 4 ? '1px solid #1f242c' : '0' }));
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const gaps = { 'ER day': [1, 0, 0, 0, 0, 1, 0], 'ER night': [0, 0, 0, 1, 0, 0, 0], 'ICU day': [0, 0, 0, 1, 0, 2, 1], 'ICU night': [2, 1, 0, 1, 0, 2, 0], 'Med-Surg day': [2, 0, 0, 3, 3, 2, 2], 'Med-Surg night': [3, 0, 0, 1, 4, 2, 5] };
+    const shade = (g) => g === 0 ? { bg: '#161b22', ink: '#3b434e', t: '·' } : g === 1 ? { bg: '#3a2414', ink: '#f8c18f', t: '−1' } : g <= 2 ? { bg: '#6b3815', ink: '#ffd9b5', t: '−' + g } : { bg: '#c25a1c', ink: '#ffffff', t: '−' + g };
+    const rows = Object.entries(gaps).map(([name, v]) => ({ name, cells: v.map(shade) }));
+    const patients = [
+      { name: 'Jack Stone', age: 93, zip: '84107', cond: 'Asthma, COPD, diabetes', last: '11 mo' },
+      { name: 'Benjamin Ferguson', age: 82, zip: '84129', cond: 'Diabetes, heart disease', last: '17 mo' },
+      { name: 'Martha Clark', age: 78, zip: '84081', cond: 'COPD, diabetes', last: '15 mo' },
+      { name: 'Judy Sanders', age: 90, zip: '84101', cond: 'Asthma, COPD', last: '14 mo' },
+    ];
+    return { accent, kpis, days, rows, patients };
+  }
+}
+</script>
+</body>
+</html>
