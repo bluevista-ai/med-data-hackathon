@@ -165,16 +165,17 @@
 .bc-staff3 .big { font-size: 24px; margin: 6px 0 6px; } .bc-staff3 .big span { font-size: 12px; color: var(--ink3); }
 .bc-staff3 .row { color: var(--ink2); font-size: 12px; margin-top: 2px; }
 
-/* Radar controls */
-.bc-radar-ctl { display: flex; align-items: flex-start; gap: 14px; margin: 18px 0 8px; }
+/* Radar controls: Play, then the slider with its dates on their own line underneath */
+.bc-radar-ctl { display: flex; align-items: flex-end; gap: 14px; margin: 10px 0 6px; }
 .bc-radar-ctl .bc-btn { min-width: 92px; }
-.bc-radar-ctl .track { position: relative; flex: 1; padding-bottom: 22px; }
-.bc-radar-ctl input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; }
-.bc-radar-ctl .ticks { position: absolute; left: 0; right: 0; top: 22px; height: 14px; font-size: 11px; color: var(--ink3); }
-.bc-radar-ctl .ticks span { position: absolute; left: 0; white-space: nowrap; }
-.bc-radar-ctl .ticks .now { transform: translateX(-50%); color: var(--ink); font-weight: 500; }
-.bc-radar-ctl .ticks .end { transform: translateX(-100%); }
-.bc-radar-ctl .fzone { position: absolute; right: 0; top: -14px; font-size: 11px; color: #1d6fd6; border-top: 2px dashed #a9d3f5; padding-top: 1px; text-align: right; }
+.bc-radar-ctl .rtrack { flex: 1; min-width: 0; padding-top: 24px; position: relative; }
+.bc-radar-ctl input[type=range] { width: 100%; accent-color: var(--accent); margin: 0; display: block; }
+.bc-radar-ctl .ticks { position: relative; height: 16px; margin-top: 6px; font-size: 11px; color: var(--ink3); }
+.bc-radar-ctl .ticks span { position: absolute; top: 0; left: 0; white-space: nowrap; }
+.bc-radar-ctl .ticks .now { transform: translateX(-50%); color: var(--ink); font-weight: 600; }
+.bc-radar-ctl .ticks .end { left: auto !important; right: 0; }
+.bc-radar-ctl .fzone { position: absolute; right: 0; top: 0; font-size: 11px; color: #1d6fd6; border-bottom: 2px dashed #a9d3f5; line-height: 12px; padding-bottom: 1px; text-align: right; }
+.bc-radar-legend { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--ink3); font-size: 12px; }
 .bc-ramp { display: inline-flex; border-radius: 4px; overflow: hidden; }
 .bc-ramp i { width: 22px; height: 10px; margin: 0 !important; border-radius: 0 !important; }
 .bc-wkrow.on { background: #f6f9fd; }

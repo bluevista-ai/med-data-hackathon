@@ -1,4 +1,4 @@
-"""Shared settings for the Surge Watch pipeline.
+"""Shared settings for the Upstream pipeline.
 
 Every path, dataset ID and modelling constant lives here so the rest of the
 pipeline never hard-codes them. See docs/PLAN.md for why each value was chosen.

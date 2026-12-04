@@ -1,10 +1,10 @@
-# Surge Watch – Product Requirements (PRD)
+# Upstream – Product Requirements (PRD)
 
 > Last updated 2026-12-03 (end of Phase 3). Working copy: `docs/PRD.md` on the `boston` branch of [bluevista-ai/med-data-hackathon](https://github.com/bluevista-ai/med-data-hackathon/tree/boston).
 
 **In one line:** a national hospital command center. It forecasts hospital demand 1–3 weeks ahead (option A) and flags preventable respiratory surges and who to reach first (option B). It uses only free public data, is shown on a 3D map of every US hospital, and Utah and California are the polished demo states. See [PLAN.md](PLAN.md) for the build phases and [DATA_SOURCES.md](DATA_SOURCES.md) for every dataset.
 
-Drafted by Boston and Claude, 2026-12-03. Option A is a 1–3 week hospital demand and staffing early warning; option B is a preventable-surge outreach alert. "Surge Watch" is a placeholder name.
+Drafted by Boston and Claude, 2026-12-03. Option A is a 1–3 week hospital demand and staffing early warning; option B is a preventable-surge outreach alert. "Upstream" is a placeholder name.
 
 ## Status and results (2026-12-03)
 Phases 0–3 of [PLAN.md](PLAN.md) are built on the `boston` branch; Phase 4 (app polish) is next.
@@ -244,6 +244,6 @@ Boston decided:
   - Toggles scored on one target, best guess only.
 
 ## Open questions
-- Product name ("Surge Watch" is a placeholder).
+- Product name ("Upstream" is a placeholder).
 - A past smoke or inversion day to demo the smoke trigger (nothing fires live today).
 - Sanity-check the live Utah forecast against this week's data before the demo: the model expects a big early flu rise (about +80% in 2 weeks, with a wide range).

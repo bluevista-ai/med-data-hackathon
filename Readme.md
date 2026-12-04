@@ -1,4 +1,4 @@
-# Surge Watch
+# Upstream
 
 **A free early-warning tool that tells any US hospital how busy it will be 1–3 weeks from now, what that means for nurse staffing and cost, and where to focus outreach to prevent avoidable admissions. Built only on free public data.**
 
@@ -56,7 +56,7 @@ No API keys are needed. Downloads are cached in `data/raw/`, which is ignored by
 |---|---|
 | `pipeline/` | Python: download, features, model, backtest, scenarios, app data export |
 | `app/` | Vite + React + TypeScript, deck.gl + MapLibre; static, no back end |
-| `docs/` | [Memo](docs/MEMO.md), [PRD](docs/PRD.md) (plus a [2-page PDF](docs/Surge_Watch_PRD.pdf)), [build plan](docs/PLAN.md), [data sources](docs/DATA_SOURCES.md), [data contract](docs/DATA_CONTRACT.md) |
+| `docs/` | [Memo](docs/MEMO.md), [PRD](docs/PRD.md) (plus a [2-page PDF](docs/Upstream_PRD.pdf)), [build plan](docs/PLAN.md), [data sources](docs/DATA_SOURCES.md), [data contract](docs/DATA_CONTRACT.md) |
 | `reports/` | Baseline and model scores |
 | `ProjectBreif.md` | The hackathon's participant brief |
 

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Logo from './Logo'
 import type { NetworkFile } from './types'
 
 const NetIcon = () => (
@@ -25,7 +26,7 @@ export default function Login({ net, onNetwork, onHospital, onExplore }: {
     <div className="bc-login">
       <div className="bc-login-wrap">
         <div className="bc-login-box">
-          <div className="bc-brand"><i />Surge Watch</div>
+          <div className="bc-brand"><Logo size={22} />Upstream</div>
 
           {step === 'role' ? <>
             <h1>Sign in</h1>

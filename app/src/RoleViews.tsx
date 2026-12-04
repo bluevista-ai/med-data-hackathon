@@ -193,7 +193,7 @@ function briefingText({ h, nums, area, o, stateCode, saved, weeks, pct, inReach 
       : '',
     nums.resp_er_visits_week ? `The ER is seeing roughly ${nums.resp_er_visits_week} respiratory visits a week.` : '',
     '',
-    'Figures are estimates from public data (Surge Watch); staffing costs use assumed rates.',
+    'Figures are estimates from public data (Upstream); staffing costs use assumed rates.',
   ]
   return lines.filter((l, i) => l !== '' || i === 1 || i === lines.length - 2).join('\n')
 }

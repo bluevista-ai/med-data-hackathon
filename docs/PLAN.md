@@ -1,4 +1,4 @@
-# Surge Watch – Build Plan
+# Upstream – Build Plan
 
 How we get from an empty repo to a submitted product by **Fri 2026-12-04 at noon**, then the live demo **Sat 2026-12-05 at 9am**. What we build and why is in [PRD.md](PRD.md); every dataset is in [DATA_SOURCES.md](DATA_SOURCES.md).
 

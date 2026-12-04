@@ -199,7 +199,7 @@ export default function App({ embedHospitalId }: { embedHospitalId?: string } = 
           onPick={(h) => claim(h)} onExplore={() => setExplore(true)} />
       )}
       <header className="topbar">
-        {!embedHospitalId && <div className="brand">Surge Watch</div>}
+        {!embedHospitalId && <div className="brand">Upstream</div>}
         {!embedHospitalId && <div className="claimed">
           {selected ? (
             <>

@@ -1,11 +1,11 @@
-# Surge Watch: a 1–3 week hospital surge forecast from free public data
+# Upstream: a 1–3 week hospital surge forecast from free public data
 
 **Team:** BlueVista · **Daentra Healthcare Hackathon** · December 2026
 
 **Live site:** https://bluevista-ai.github.io/med-data-hackathon/ · **Repo:** https://github.com/bluevista-ai/med-data-hackathon · **Loom:** _link to add_
 
 ## What we made
-Surge Watch is an early-warning dashboard for a hospital network. The demo simulates **Intermountain Health** with five real hospitals (Murray, Provo and St. George, UT; Wheat Ridge, CO; Billings, MT). A network admin sees which hospitals are heading into a surge; each hospital admin sees:
+Upstream is an early-warning dashboard for a hospital network. The demo simulates **Intermountain Health** with five real hospitals (Murray, Provo and St. George, UT; Wheat Ridge, CO; Billings, MT). A network admin sees which hospitals are heading into a surge; each hospital admin sees:
 
 - **The forecast:** respiratory admissions and bed occupancy 1–3 weeks ahead, with a likely range, from a real model.
 - **Staffing:** a nurse schedule where shifts short of the forecast's need show red. Float and travel nurses can be dragged in, with the cost of booking now vs covering late.

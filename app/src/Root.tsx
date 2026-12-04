@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import Logo from './Logo'
 import App from './App'
 import Login from './Login'
 import NetworkView from './NetworkView'
@@ -93,7 +94,7 @@ export default function Root() {
   const shell = (body: ReactNode, flush = false) => (
     <div className="bc">
       <nav className="bc-nav" aria-label="Main">
-        <div className="bc-brand"><i />Surge Watch</div>
+        <div className="bc-brand"><Logo size={18} />Upstream</div>
         <div className="bc-who">{isNetAdmin ? `Network admin · ${net.data!.network}` : `Hospital admin · ${current?.city}, ${current?.state}`}</div>
         {isNetAdmin && (
           <button className={`bc-item ${session.kind === 'network' ? 'on' : ''}`} onClick={() => setSession({ kind: 'network' })}>Network</button>

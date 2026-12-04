@@ -18,7 +18,7 @@ import requests
 from . import config
 
 PAGE = 50_000
-HEADERS = {"User-Agent": "surge-watch-hackathon/0.1"}
+HEADERS = {"User-Agent": "upstream-hackathon/0.1"}
 MANIFEST = config.RAW / "manifest.json"
 
 

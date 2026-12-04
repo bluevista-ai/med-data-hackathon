@@ -203,7 +203,7 @@ export default function ForecastPage({ h, forecast, drivers, scores, defaults, g
         {frames.length > 0 && (
           <div className="bc-radar-ctl">
             <button className="bc-btn pri" onClick={play} aria-label={playing ? 'Pause' : 'Play'}>{playing ? '❚❚ Pause' : '▶ Play'}</button>
-            <div className="track">
+            <div className="rtrack">
               <input type="range" min={0} max={frames.length - 1} value={cur} onChange={(e) => { setPlaying(false); setFrame(Number(e.target.value)) }} aria-label="Week" />
               <div className="ticks mono">
                 <span>{wk(frames[0].week)}</span>
@@ -214,11 +214,12 @@ export default function ForecastPage({ h, forecast, drivers, scores, defaults, g
             </div>
           </div>
         )}
-        <div className="bc-legend" style={{ gap: 0 }}>
-          <span className="bc-ramp">{RAMP.map((r, i) => <i key={i} style={{ background: r.color }} />)}</span>
-          <span className="mono" style={{ marginLeft: 8 }}>0 · 2 · 4 · 6 · 8 · 11 · 15+</span>
+        <div className="bc-radar-legend">
+          <span>Admissions per 100k per week</span>
+          <span className="bc-ramp">{RAMP.map((r, i) => <i key={i} style={{ background: r.color }} title={i === 0 ? 'under 2' : `${RAMP[i - 1].max}+`} />)}</span>
+          <span className="mono">0 → 15+</span>
           <span className="bc-sp" />
-          <span>Past weeks are estimated per area from its state's actual numbers. Forecast weeks come from the model.</span>
+          <span>Past weeks: estimated per area from its state's actual numbers. Forecast weeks: the model.</span>
         </div>
       </section>
 

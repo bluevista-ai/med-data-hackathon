@@ -23,7 +23,7 @@ export default function Methods({ onClose, scores, sources, staffing }: {
         <button className="close" onClick={onClose}>Close</button>
         <h1>Methods</h1>
         <p>
-          Surge Watch forecasts weekly hospital demand 1–3 weeks ahead for every US state, scales it to
+          Upstream forecasts weekly hospital demand 1–3 weeks ahead for every US state, scales it to
           local areas and hospitals, and turns it into staffing and outreach actions. Everything uses free public data.
           Every number on screen is labeled <span className="lbl obs">observed</span> (straight from a public dataset),{' '}
           <span className="lbl est">estimated</span> (our model) or <span className="lbl ass">assumed</span> (an editable assumption).

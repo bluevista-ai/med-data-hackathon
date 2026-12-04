@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Logo from './Logo'
 import HospitalPicker from './HospitalPicker'
 import type { Hospital, Role } from './types'
 
@@ -21,7 +22,7 @@ export default function Welcome({ hospitals, role, setRole, onPick, onExplore }:
     <div className="bc-login bc-overlay">
       <div className="bc-login-wrap">
         <div className="bc-login-box">
-          <div className="bc-brand"><i />Surge Watch</div>
+          <div className="bc-brand"><Logo size={22} />Upstream</div>
 
           {step === 'role' ? <>
             <h1>What's your role?</h1>
