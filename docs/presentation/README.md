@@ -3,7 +3,8 @@
 The demo-day deck, built in Claude Design from Ben's first draft (`PresentationSlides.pptx` in the repo root).
 
 - **Live deck:** https://claude.ai/artifact/QwV4jRqjjFCmAFhyCZeWuQ (Boston's Claude account; share it from claude.ai to give others access)
-- **Export:** open the deck, then Share › Export to download PowerPoint or PDF.
+- **PowerPoint:** [Upstream_Presentation.pptx](Upstream_Presentation.pptx) (exported 2026-12-05; open this to present or edit offline)
+- **Export again:** open the live deck, then Share › Export to download PowerPoint or PDF.
 - **Live demo:** https://bluevista-ai.github.io/med-data-hackathon/
 
 ## Slides
