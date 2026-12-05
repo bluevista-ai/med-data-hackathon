@@ -193,8 +193,7 @@ export default function ForecastPage({ h, forecast, drivers, scores, defaults, g
           <span className="mut">per 100k people per week · {h.state} and neighbors · your area outlined</span>
           <span className="bc-sp" />
           {fr && <span className="mono" style={{ color: fr.ahead ? '#1d6fd6' : 'var(--ink2)' }}>
-            {fr.ahead ? `Forecast · week of ${wk(fr.week)} · ${fr.ahead} wk ahead` : cur === nowIdx ? `Now · week of ${wk(fr.week)}` : `Week of ${wk(fr.week)}`}
-            {myVal !== null && <> · your area <b>{myVal.toFixed(1)}</b></>}
+            Your area <b>{myVal !== null ? myVal.toFixed(1) : '—'}</b>
           </span>}
         </div>
         <div style={{ marginTop: 10 }}>
@@ -225,11 +224,11 @@ export default function ForecastPage({ h, forecast, drivers, scores, defaults, g
 
       <div className="bc-grid5">
         <section className="bc-panel bc-pad s3">
-          <div className="bc-h2"><h2>Your area and {h.state}</h2><span className="mut">per 100k people per week</span></div>
+          <div className="bc-h2"><h2>Respiratory admissions per 100,000 residents per week</h2></div>
           <div className="bc-fstats">
-            <div><div className="l">Your area now</div><div className="mono v">{aNow?.toFixed(1) ?? '–'}</div></div>
-            <div><div className="l">Your area in {hz} wk</div><div className="mono v" style={{ color: 'var(--bad)' }}>{aF?.toFixed(1) ?? '–'} <span>{pctStr(aPct)}</span></div></div>
-            <div><div className="l">{h.state} in {hz} wk</div><div className="mono v">{fc[hz - 1]?.value.toFixed(1) ?? '–'} <span>{pctStr(sPct)}</span></div></div>
+            <div><div className="l">Your area · latest week</div><div className="mono v">{aNow?.toFixed(1) ?? '–'}</div></div>
+            <div><div className="l">Your area · {hz} wk forecast</div><div className="mono v" style={{ color: 'var(--bad)' }}>{aF?.toFixed(1) ?? '–'} <span>{pctStr(aPct)}</span></div></div>
+            <div><div className="l">{h.state} · {hz} wk forecast</div><div className="mono v">{fc[hz - 1]?.value.toFixed(1) ?? '–'} <span>{pctStr(sPct)}</span></div></div>
             <div><div className="l">Likely range ({h.state})</div><div className="mono v sm">{fc[hz - 1] ? `${fc[hz - 1].p10.toFixed(1)}–${fc[hz - 1].p90.toFixed(1)}` : '–'}</div></div>
           </div>
           {sf && fc.length > 0 && <StateChart weeks={sf.actual.weeks} actual={sf.actual.resp_adm_per100k} fc={fc} hz={hz} />}

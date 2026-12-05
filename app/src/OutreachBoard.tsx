@@ -46,7 +46,7 @@ export default function OutreachBoard({ h, sent, setSent }: {
       </div>
       <div className="headline-text">
         {trigger === 'virus' && (h.surge
-          ? <>Flu and RSV are rising around {h.city}. <b>{list.length} patients</b> are at high risk (75+, under 2, 65+ with a chronic condition, or COPD). Reach them before the peak.</>
+          ? <>Flu and RSV are rising around {h.city}. <b>{list.length} patients</b> are at high risk. Reach them before the peak.</>
           : <>No respiratory surge expected; these {list.length} high-risk patients are for routine outreach.</>)}
         {trigger === 'air' && (airSim
           ? <>Simulated bad-air day: <b>{list.length} patients</b> with asthma or COPD should hear from you a day ahead.</>
