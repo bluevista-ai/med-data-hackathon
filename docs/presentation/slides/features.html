@@ -1,0 +1,19 @@
+<section id="features">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">Feature groups</p>
+<h2 class="title">Which signals earned their place</h2>
+</div>
+<table class="tbl rise" style="--i:1">
+<tr class="hdr"><th style="width:22%">Group</th><th style="width:33%">Signals</th><th style="width:15%">US effect</th><th style="width:30%">In the model?</th></tr>
+<tr><td>Season and calendar</td><td>Week of year, holidays</td><td class="weak">baseline</td><td>Always on</td></tr>
+<tr><td>Viruses</td><td>Wastewater COVID, flu, RSV, measles; ER trend</td><td class="good">+6.5%</td><td>On: the biggest gain</td></tr>
+<tr><td>Weather</td><td>Snow, cold, heat</td><td class="good">+1.6%</td><td>On: small, steady gain</td></tr>
+<tr><td>Air</td><td>Air quality, wildfire smoke</td><td class="weak">−0.9% (slightly worse)</td><td>On: under 1% either way</td></tr>
+<tr><td>Community risk</td><td>Chronic disease, age, poverty</td><td class="weak">−1.0% (slightly worse)</td><td>On: under 1% either way</td></tr>
+<tr><td>Economy</td><td>Unemployment claims</td><td class="weak">−0.7% (slightly worse)</td><td>On: under 1% either way</td></tr>
+<tr><td>Flu vaccination</td><td>Coverage by state and age</td><td class="bad">−2.1% (worse)</td><td>Off: clearly hurt</td></tr>
+<tr><td>Nursing home staffing</td><td>Staffing, agency share, free beds</td><td class="bad">−1.3% (worse)</td><td>Off: clearly hurt</td></tr>
+</table>
+<p class="small rise" style="--i:2">US effect: how much lower the error is with the group than without it (all states, both held-out seasons). We turned off only groups that clearly hurt.</p>
+<aside>We scored every group by taking it out and measuring the error on seasons the model never saw. Viruses do the heavy lifting, six and a half percent on their own. Weather helps a little. Air, community risk and the economy made the forecast slightly worse, under one percent each. We kept a simple rule, only turning off groups that clearly hurt, so they stay on. Their data still powers the bad-air alert and decides who to reach first, outside the forecast. Flu vaccination and nursing home staffing clearly hurt, so they’re off.</aside>
+</section>

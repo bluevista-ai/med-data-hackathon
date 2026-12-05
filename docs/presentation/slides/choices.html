@@ -1,0 +1,25 @@
+<section id="choices">
+<div class="head rise" style="--i:0">
+<p class="eyebrow">Model and product choices</p>
+<h2 class="title">How the forecast is built</h2>
+</div>
+<div class="grid2">
+<div class="card rise" style="--i:1">
+<h3>Areas and counties, not zips</h3>
+<p class="lede">ER data comes by Health Service Area, a group of counties, so forecasts are by area and mapped by county. Zips only place patients for outreach.</p>
+</div>
+<div class="card rise" style="--i:2">
+<h3>From state to hospital</h3>
+<p class="lede">State forecast × the area’s ER trend and risk, then × the hospital’s share of the area’s beds, then into nurse shifts.</p>
+</div>
+<div class="card rise" style="--i:3">
+<h3>A fair test</h3>
+<p class="lede">Only data public on each forecast date, retrained monthly, scored on two flu seasons the model never saw.</p>
+</div>
+<div class="card rise" style="--i:4">
+<h3>A best guess and a range</h3>
+<p class="lede">Admins plan with one number; the likely range shows how sure we are. A small, regularized LightGBM avoids overfitting.</p>
+</div>
+</div>
+<aside>A few choices matter. The local ER data comes by Health Service Area, groups of counties, so that’s our finest grain; zips are only for placing patients. We go from the state forecast to the area to the hospital using its share of beds. The test is fair: only data that was public at the time, on seasons the model never saw. And we give one best guess plus a likely range.</aside>
+</section>

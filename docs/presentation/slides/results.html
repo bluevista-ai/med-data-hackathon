@@ -1,0 +1,26 @@
+<section id="results" class="dark">
+<div style="display:flex;gap:64px;align-items:center;flex:1">
+<div style="width:720px;display:flex;flex-direction:column;gap:28px">
+<p class="eyebrow rise" style="--i:0">Backtest results · 2 weeks ahead</p>
+<p class="big rise" style="--i:1;font-size:120px;letter-spacing:-4px">42% lower</p>
+<p class="lede rise" style="--i:2;color:var(--navy-text)">error forecasting respiratory admissions two weeks out, across all US states, in the 2025–26 flu season.</p>
+<div class="stat-pair rise" style="--i:3">
+<p class="stat-line"><b>Off by 1.73</b> admissions per 100k per week, vs 2.97 for the best simple baseline</p>
+<p class="stat-line"><b>2024–25 season:</b> 30% lower (3.38 vs 4.85)</p>
+</div>
+<p class="small rise" style="--i:4">Mean absolute error on seasons the model never trained on, using only data public on each forecast date. Baseline: the better of “carry forward” and “same week last year.” Across 1–3 weeks ahead and both seasons: 16–42% lower.</p>
+</div>
+<div class="rise" style="--i:5;width:880px;display:flex;flex-direction:column;gap:24px">
+<table class="tbl-dark">
+<tr class="hdr"><th style="width:24%">Weeks ahead</th><th style="width:38%">2024–25</th><th style="width:38%">2025–26</th></tr>
+<tr><td>1</td><td>2.58 vs 3.70 (−30%)</td><td>1.37 vs 2.22 (−38%)</td></tr>
+<tr><td>2</td><td>3.38 vs 4.85 (−30%)</td><td>1.73 vs 2.97 (−42%)</td></tr>
+<tr><td>3</td><td>4.05 vs 4.85 (−16%)</td><td>2.07 vs 3.55 (−42%)</td></tr>
+</table>
+<div class="shot" style="width:880px;box-sizing:border-box">
+<img src="/_blob/dd556f457dc6e9a774394f6db8248945" alt="Prediction accuracy chart for Utah: actual respiratory admissions versus the forecast, October 2024 to May 2026; model MAE 1.52 per 100k" style="width:844px;height:361px;object-fit:contain">
+</div>
+</div>
+</div>
+<aside>The headline: forecasting two weeks out, in a flu season the model never saw, its error was 42 percent lower than the best simple baseline. In real units, it was off by 1.7 admissions per 100,000 people per week, versus 3.0. The season before, it was 30 percent lower. The table has every horizon; the chart shows Utah, green actual and orange forecast.</aside>
+</section>
